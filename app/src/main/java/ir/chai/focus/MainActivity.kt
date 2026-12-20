@@ -59,11 +59,10 @@ import ir.chai.focus.ui.ChaiTheme
 import ir.chai.focus.ui.HomeScreen
 import ir.chai.focus.ui.LegalKind
 import ir.chai.focus.ui.LegalScreen
-import ir.chai.focus.ui.PermState
 import ir.chai.focus.ui.SettingsScreen
 import ir.chai.focus.ui.StatsScreen
 import ir.chai.focus.ui.ThemeMode
-import ir.chai.focus.ui.blockedSummaryText
+import ir.chai.focus.ui.faNum
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
