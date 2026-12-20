@@ -27,6 +27,9 @@ class FocusBlockerService : AccessibilityService() {
         var remainingSec: Int = 0
 
         @Volatile
+        var totalSec: Int = 0
+
+        @Volatile
         var goalLabel: String = ""
 
         fun isConnected(): Boolean = instance != null
@@ -45,8 +48,24 @@ class FocusBlockerService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    /**
+     * آیا هنوز جلسهٔ واقعی و زنده‌ای هست؟
+     * جلوی این باگ را می‌گیرد که با بسته‌شدن اپ در میانهٔ جلسه، قفل اپ‌ها برای همیشه روشن بماند.
+     */
+    private fun isSessionLive(): Boolean {
+        val saved = Prefs.activeSession(this) ?: return false
+        if (saved.pausedRemainingSec >= 0) return saved.pausedRemainingSec > 0
+        val elapsedMs = System.currentTimeMillis() - saved.startedAt
+        return elapsedMs < saved.totalSec * 1000L
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (!sessionActive) return
+        if (!isSessionLive()) {
+            sessionActive = false
+            blockedPackages = emptySet()
+            return
+        }
         val pkg = event?.packageName?.toString() ?: return
         if (pkg == packageName) return          // خود اپ مجاز است
         if (pkg !in blockedPackages) return

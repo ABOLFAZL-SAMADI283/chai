@@ -3,6 +3,15 @@ package ir.chai.focus
 import android.content.Context
 import android.content.SharedPreferences
 
+/** یک جلسهٔ فعالِ ذخیره‌شده — برای برگشت بعد از بستن اپ یا چرخش صفحه */
+data class SavedSession(
+    val goalId: String,
+    val totalSec: Int,
+    val startedAt: Long,
+    val pausedRemainingSec: Int,   // ‎-1 یعنی در حال اجرا؛ ≥۰ یعنی مکث با این ثانیه‌های باقی‌مانده
+    val streakBefore: Int
+)
+
 /**
  * تنظیمات کاربر — همه‌چیز محلی و بدون حساب کاربری.
  * هر تنظیم واقعاً کار می‌کند (دکمه‌های تنظیمات به این‌ها وصل‌اند).
@@ -10,6 +19,10 @@ import android.content.SharedPreferences
 object Prefs {
 
     private const val FILE = "chai_settings"
+    private const val UNUSED = Int.MIN_VALUE
+
+    /** مدت‌های مجاز فنجان (دقیقه) */
+    val DURATIONS = listOf(15, 25, 30, 45, 60)
 
     private fun sp(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -35,46 +48,53 @@ object Prefs {
     fun reminderMinute(ctx: Context): Int = sp(ctx).getInt("reminder_m", 0)
     fun setReminderMinute(ctx: Context, v: Int) = sp(ctx).edit().putInt("reminder_m", v).apply()
 
-    /** متن یادآوری سفارشی (خالی = پیش‌فرض) */
-    fun reminderText(ctx: Context): String = sp(ctx).getString("reminder_text", "") ?: ""
-    fun setReminderText(ctx: Context, v: String) = sp(ctx).edit().putString("reminder_text", v).apply()
-
     /* ───────── اپ‌های قفل‌شونده ───────── */
 
     /** بسته‌های اضافه‌ای که کاربر خودش انتخاب کرده */
     fun extraBlocked(ctx: Context): Set<String> =
-        sp(ctx).getStringSet("blocked_extra", emptySet()) ?: emptySet()
+        sp(ctx).getStringSet("blocked_extra", emptySet())?.toSet() ?: emptySet()
 
     fun setExtraBlocked(ctx: Context, set: Set<String>) =
-        sp(ctx).edit().putStringSet("blocked_extra", set).apply()
-
-    /* ───────── نمایش ───────── */
-
-    /** نمایش شمارندهٔ «همین الان N نفر فعال هستند» */
-    fun showActiveCount(ctx: Context): Boolean = sp(ctx).getBoolean("show_active", true)
-    fun setShowActiveCount(ctx: Context, v: Boolean) =
-        sp(ctx).edit().putBoolean("show_active", v).apply()
+        sp(ctx).edit().putStringSet("blocked_extra", set.toSet()).apply()
 
     /* ───────── تمرکز ───────── */
 
-    /** مدت پیش‌فرض جلسه (دقیقه) */
-    fun defaultMinutes(ctx: Context): Int = sp(ctx).getInt("default_minutes", 30)
-    fun setDefaultMinutes(ctx: Context, v: Int) = sp(ctx).edit().putInt("default_minutes", v).apply()
+    /** مدت پیش‌فرض جلسه (دقیقه) — همیشه یکی از DURATIONS */
+    fun defaultMinutes(ctx: Context): Int {
+        val v = sp(ctx).getInt("default_minutes", 30)
+        return if (v in DURATIONS) v else 30
+    }
+    fun setDefaultMinutes(ctx: Context, v: Int) {
+        if (v in DURATIONS) sp(ctx).edit().putInt("default_minutes", v).apply()
+    }
 
-    /** مدت آخرین جلسهٔ تمام‌شده (برای پیام «آفرین!» هنگام پایان) */
-    fun lastSessionSec(ctx: Context): Int = sp(ctx).getInt("last_session_sec", 0)
-    fun setLastSessionSec(ctx: Context, v: Int) = sp(ctx).edit().putInt("last_session_sec", v).apply()
+    /* ───────── جلسهٔ فعال (برای بازیابی بعد از بستن اپ) ───────── */
 
-    /* ───────── حساب ───────── */
-    /** آخرین کد بازیابی که کاربر ذخیره کرده (فقط روی همین دستگاه، اختیاری) */
-    fun savedRecoveryCode(ctx: Context): String = sp(ctx).getString("recovery_code", "") ?: ""
-    fun setSavedRecoveryCode(ctx: Context, v: String) =
-        sp(ctx).edit().putString("recovery_code", v).apply()
+    fun activeSession(ctx: Context): SavedSession? {
+        val s = sp(ctx)
+        val goal = s.getString("active_goal", null) ?: return null
+        val total = s.getInt("active_total", 0)
+        val started = s.getLong("active_started", 0L)
+        if (total <= 0 || started <= 0L) return null
+        val paused = s.getInt("active_paused", -1)
+        val before = s.getInt("active_streak_before", 0)
+        return SavedSession(goal, total, started, paused, before)
+    }
 
-    /** دیده شدن صفحهٔ قوانین و حریم خصوصی */
-    fun legalAccepted(ctx: Context): Boolean = sp(ctx).getBoolean("legal_accepted", false)
-    fun setLegalAccepted(ctx: Context, v: Boolean) =
-        sp(ctx).edit().putBoolean("legal_accepted", v).apply()
+    fun setActiveSession(ctx: Context, session: SavedSession?) {
+        val e = sp(ctx).edit()
+        if (session == null) {
+            e.remove("active_goal").remove("active_total").remove("active_started")
+                .remove("active_paused").remove("active_streak_before")
+        } else {
+            e.putString("active_goal", session.goalId)
+                .putInt("active_total", session.totalSec)
+                .putLong("active_started", session.startedAt)
+                .putInt("active_paused", session.pausedRemainingSec)
+                .putInt("active_streak_before", session.streakBefore)
+        }
+        e.apply()
+    }
 
     /* ───────── پاک‌سازی ───────── */
 
@@ -82,6 +102,7 @@ object Prefs {
     fun wipeAll(ctx: Context) {
         sp(ctx).edit().clear().apply()
         ctx.getSharedPreferences("chai_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        // فایل‌های نسخه‌های قدیمی (شمارندهٔ بازدید و…) هم پاک می‌شوند
         ctx.getSharedPreferences("chai_visits", Context.MODE_PRIVATE).edit().clear().apply()
     }
 }

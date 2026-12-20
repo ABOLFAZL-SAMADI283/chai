@@ -1,144 +1,169 @@
 package ir.chai.focus.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
 
 /**
- * لوگوی «چای» — همان برند در همه‌جا استفاده می‌شود:
- * اسپلش، صفحهٔ دربارهٔ سازنده، و آیکون اپ.
- *
- * @param fill   درصد پرشدن ماگ (۰ = خالی، ۱ = پر)
- * @param showWord نام «چای» کنار نشان
+ * لوگوی «چای» — همان ماگ کرم با خط چای که از اول بوده، فقط رنگ‌هایش از پالت
+ * «فنجان و دفتر» می‌آید. مسیرها دقیقاً همان‌های موکاپ تأییدشده هستند:
+ *   دسته:  M88.33 42.69 A14 14 0 0 1 88.33 69.31
+ *   بدنه:  M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z
+ */
+
+private fun mugBody(): Path = Path().apply {
+    moveTo(20f, 24f)
+    lineTo(74f, 24f)
+    lineTo(67.52f, 88f)
+    quadraticTo(47f, 93f, 26.48f, 88f)
+    close()
+}
+
+/** رسم ماگ در مختصات SVG (viewBox ‎4 2 98 100‎) — داخل یک ترنسفورم دلخواه */
+fun DrawScope.drawChaiMug(
+    cup: Color,
+    rim: Color,
+    strokeW: Float = 4.6f,
+    handleStrokeW: Float = 4.6f,
+    fill: Float = -1f,
+    teaTop: Color = Color(0xFFE9A44C),
+    teaBottom: Color = Color(0xFFB05B20),
+    surfaceLine: Color = Color(0x80FFF8EC)
+) {
+    val body = mugBody()
+    // دستهٔ ماگ — قوس ۱۴۴ درجه، مرکز (۸۴، ۵۶)
+    drawArc(
+        color = rim,
+        startAngle = -72f,
+        sweepAngle = 144f,
+        useCenter = false,
+        topLeft = Offset(70f, 42f),
+        size = Size(28f, 28f),
+        style = Stroke(width = handleStrokeW, cap = StrokeCap.Round)
+    )
+    drawPath(body, color = cup)
+    if (fill > 0f) {
+        val level = 24f + (88f - 24f) * (1f - fill.coerceIn(0f, 1f))
+        clipPath(body) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(teaTop, teaBottom),
+                    startY = level,
+                    endY = 93f
+                ),
+                topLeft = Offset(10f, level),
+                size = Size(80f, 93f - level)
+            )
+            drawRect(
+                color = surfaceLine,
+                topLeft = Offset(10f, level),
+                size = Size(80f, 1.6f)
+            )
+        }
+    }
+    drawPath(
+        body,
+        color = rim,
+        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+}
+
+/**
+ * لوگوی بزرگ (اسپلش و دربارهٔ چای) — ماگ با چایِ داخلش.
+ * @param fill درصد پرشدن ماگ از ۰ تا ۱ (پیش‌فرض ۰٫۷۴ مثل موکاپ اسپلش)
  */
 @Composable
 fun ChaiLogo(
     modifier: Modifier = Modifier,
-    size: Dp = 120.dp,
-    fill: Float = 0f,
+    size: Dp = 176.dp,
+    fill: Float = 0.74f,
     showWord: Boolean = true,
-    wordColor: Color = Chai.Text,
-    cupColor: Color = Chai.Milk,
-    teaColor: Color = Chai.Tea,
-    rimColor: Color = Chai.Tea
+    wordColor: Color = Chai.Ink,
+    cupColor: Color = Chai.LogoCup,
+    rimColor: Color = Chai.LogoRim
 ) {
+    val dark = Chai.isDark
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val left = w * 0.20f
-            val right = w * 0.74f
-            val top = h * 0.24f
-            val bottom = h * 0.88f
-
-            val body = Path().apply {
-                moveTo(left, top)
-                lineTo(right, top)
-                lineTo(right - (right - left) * 0.12f, bottom)
-                quadraticTo((left + right) / 2f, bottom + h * 0.05f, left + (right - left) * 0.12f, bottom)
-                close()
-            }
-
-            // دستهٔ ماگ — هم‌ارتفاع مرکز لیوان
-            val cy = (top + bottom) / 2f
-            drawArc(
-                color = rimColor,
-                startAngle = -72f, sweepAngle = 144f, useCenter = false,
-                topLeft = Offset(right - w * 0.04f, cy - h * 0.14f),
-                size = Size(w * 0.28f, h * 0.28f),
-                style = Stroke(width = w * 0.035f)
-            )
-
-            // ۱) بدنه (پُر کرمی) — اول
-            drawPath(body, color = cupColor)
-
-            // ۲) چای داخل ماگ (کلیپ‌شده، تا سطح) — روی پُر
-            if (fill > 0f) {
-                val level = bottom - (bottom - top) * fill.coerceIn(0f, 1f)
-                clipPath(body) {
-                    drawRect(
-                        color = teaColor,
-                        topLeft = Offset(left, level),
-                        size = Size(right - left, bottom - level + h * 0.05f)
-                    )
-                    // سطح چای
-                    drawRect(
-                        color = teaColor.copy(alpha = 0.8f),
-                        topLeft = Offset(left, level),
-                        size = Size(right - left, 2f)
-                    )
-                }
-            }
-
-            // ۳) خط بدنه (آخر)
-            drawPath(body, color = rimColor, style = Stroke(width = w * 0.030f))
-        }
-
-        if (showWord) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "چای",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = wordColor
+            val s = min(this.size.width / 98f, this.size.height / 100f)
+            withTransform({
+                translate(-4f * s, -2f * s)
+                scale(s, s, pivot = Offset.Zero)
+            }) {
+                drawChaiMug(
+                    cup = cupColor,
+                    rim = rimColor,
+                    strokeW = 4.6f,
+                    handleStrokeW = 4.6f,
+                    fill = fill,
+                    teaTop = if (dark) Color(0xFFF2B55C) else Color(0xFFE9A44C),
+                    teaBottom = if (dark) Color(0xFFC26F28) else Color(0xFFB05B20),
+                    surfaceLine = if (dark) Color(0x59FFF8EC) else Color(0x80FFF8EC)
                 )
             }
+        }
+        if (showWord) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "چای",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = wordColor
+            )
         }
     }
 }
 
-/** لوگوی کوچک برای نوار بالا/پروفایل */
+/** نشان کوچک برند — کاشی ۳۶dp با ماگ قدیمی، دقیقاً مثل هدر موکاپ */
 @Composable
-fun ChaiLogoMark(modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun ChaiLogoMark(modifier: Modifier = Modifier, size: Dp = 36.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val left = w * 0.20f
-        val right = w * 0.74f
-        val top = h * 0.24f
-        val bottom = h * 0.88f
-        val body = Path().apply {
-            moveTo(left, top); lineTo(right, top)
-            lineTo(right - (right - left) * 0.12f, bottom)
-            quadraticTo((left + right) / 2f, bottom + h * 0.05f, left + (right - left) * 0.12f, bottom)
-            close()
-        }
-        drawArc(
-            color = Chai.Tea, startAngle = -72f, sweepAngle = 144f, useCenter = false,
-            topLeft = Offset(right - w * 0.04f, (top + bottom) / 2f - h * 0.14f),
-            size = Size(w * 0.28f, h * 0.28f), style = Stroke(width = w * 0.05f)
+        drawRoundRect(
+            color = Chai.LogoTile,
+            cornerRadius = CornerRadius(w * 11f / 36f, h * 11f / 36f)
         )
-        drawPath(body, color = Chai.Milk)
-        drawPath(body, color = Chai.Tea, style = Stroke(width = w * 0.05f))
+        val k = 0.372f * w / 36f
+        withTransform({
+            translate(-4.2f * k, -3.7f * k)
+            scale(k, k, pivot = Offset.Zero)
+        }) {
+            drawChaiMug(
+                cup = Chai.LogoCup,
+                rim = Chai.LogoRim,
+                strokeW = 5f,
+                handleStrokeW = 5f,
+                fill = -1f
+            )
+        }
     }
 }

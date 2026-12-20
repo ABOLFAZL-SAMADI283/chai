@@ -9,21 +9,22 @@ data class FocusSession(
     val plannedSec: Int,       // مدت برنامه‌ریزی‌شده
     val actualSec: Int,        // مدت واقعی تمرکز
     val startedAt: Long,       // زمان شروع (epoch millis)
-    val completed: Boolean,    // آیا کامل شد (وگرنه جلسه شکست خورد)
-    val synced: Boolean = false  // آیا به دیتابیس push شده؟
+    val completed: Boolean,    // آیا کامل شد (وگرنه جلسه نیمه‌کاره ماند)
+    val endedAt: Long = 0L     // زمان پایان (۰ برای داده‌های قدیمی)
 ) {
-    val dateKey: String get() = TimeFmt.dayKey(startedAt)
+    /** روزی که تمرکز در آن به پایان رسیده؛ برای جلسه‌های قدیمی همان روز شروع */
+    val dateKey: String get() = TimeFmt.dayKey(if (endedAt > 0L) endedAt else startedAt)
 }
 
 /** هدف‌های تمرکز — هر هدف لیست پیشنهادی اپ‌های حواس‌پرت‌کن خودش را دارد. */
 enum class Goal(
     val id: String,
     val label: String,
-    val icon: String,
+    val short: String,
     val packages: List<String>
 ) {
     STUDY(
-        "study", "درس خواندن", "📚",
+        "study", "درس خواندن", "درس",
         listOf(
             "org.telegram.messenger", "org.telegram.messenger.web",
             "com.instagram.android", "com.google.android.youtube",
@@ -35,7 +36,7 @@ enum class Goal(
         )
     ),
     BOOK(
-        "book", "کتاب خواندن", "📖",
+        "book", "کتاب خواندن", "کتاب",
         listOf(
             "org.telegram.messenger", "org.telegram.messenger.web",
             "com.instagram.android", "com.google.android.youtube",
@@ -46,7 +47,7 @@ enum class Goal(
         )
     ),
     WORK(
-        "work", "کار و پروژه", "💼",
+        "work", "کار و پروژه", "کار",
         listOf(
             "org.telegram.messenger", "org.telegram.messenger.web",
             "com.instagram.android", "com.google.android.youtube",
@@ -56,7 +57,7 @@ enum class Goal(
         )
     ),
     GYM(
-        "gym", "ورزش", "🏃",
+        "gym", "ورزش", "ورزش",
         listOf(
             "com.google.android.youtube", "com.google.android.apps.youtube",
             "com.instagram.android", "com.zhiliaoapp.musically",
@@ -64,7 +65,7 @@ enum class Goal(
         )
     ),
     SLEEP(
-        "sleep", "خواب و استراحت", "🌙",
+        "sleep", "خواب و استراحت", "خواب",
         listOf(
             "org.telegram.messenger", "org.telegram.messenger.web",
             "com.instagram.android", "com.google.android.youtube",
@@ -79,24 +80,6 @@ enum class Goal(
     companion object {
         fun byId(id: String): Goal = entries.firstOrNull { it.id == id } ?: STUDY
     }
-}
-
-/** اپ‌هایی که همیشه حواس‌پرت‌کن‌اند (پیشنهاد پایه). */
-object Distractors {
-    val ALWAYS = listOf(
-        "org.telegram.messenger", "org.telegram.messenger.web",
-        "com.instagram.android", "com.google.android.youtube",
-        "com.zhiliaoapp.musically", "com.twitter.android",
-        "com.reddit.frontpage", "com.google.android.chrome",
-        "org.mozilla.firefox"
-    )
-
-    val GAMES = listOf(
-        "com.supercell.clashofclans", "com.mojang.minecraftpe",
-        "com.roblox.client", "com.dxco.pandavsz", "com.ea.gp.fifaa",
-        "com.kiloo.blockblast", "com.supercell.clashroyale",
-        "com.nintendo.zaka", "com.mojang.minecraft"
-    )
 }
 
 /** رقم‌های لاتین را فارسی می‌کند — برای نمایش همهٔ اعداد در متن */
@@ -117,7 +100,8 @@ object TimeFmt {
         val h = TimeUnit.SECONDS.toHours(sec.toLong())
         val m = TimeUnit.SECONDS.toMinutes(sec.toLong()) % 60
         return when {
-            h > 0 -> faDigits("$h") + " ساعت و " + faDigits("$m") + " دقیقه"
+            h > 0 && m > 0 -> faDigits("$h") + " ساعت و " + faDigits("$m") + " دقیقه"
+            h > 0 -> faDigits("$h") + " ساعت"
             else -> faDigits("$m") + " دقیقه"
         }
     }
@@ -133,14 +117,60 @@ object TimeFmt {
         )
     }
 
-    /** کلید هفته (شنبه تا جمعه) برای نمودار ستونی */
-    fun weekKey(millis: Long): String {
+    /** حرف روز هفته برای یک زمان — شنبه=ش … جمعه=ج */
+    fun weekdayLetter(millis: Long): String {
         val c = java.util.Calendar.getInstance()
         c.timeInMillis = millis
-        c.firstDayOfWeek = java.util.Calendar.SATURDAY
-        val day = c.get(java.util.Calendar.DAY_OF_WEEK)
-        val offset = (day + 6) % 7   // شنبه = 0
-        c.add(java.util.Calendar.DAY_OF_YEAR, -offset)
-        return dayKey(c.timeInMillis)
+        return when (c.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.SATURDAY -> "ش"
+            java.util.Calendar.SUNDAY -> "ی"
+            java.util.Calendar.MONDAY -> "د"
+            java.util.Calendar.TUESDAY -> "س"
+            java.util.Calendar.WEDNESDAY -> "چ"
+            java.util.Calendar.THURSDAY -> "پ"
+            else -> "ج"
+        }
+    }
+
+    /** تاریخ کوتاه فارسی مثل «یکشنبه ۲۹ آذر» */
+    fun todayLabel(millis: Long = System.currentTimeMillis()): String {
+        val c = java.util.Calendar.getInstance()
+        c.timeInMillis = millis
+        val dow = when (c.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.SATURDAY -> "شنبه"
+            java.util.Calendar.SUNDAY -> "یکشنبه"
+            java.util.Calendar.MONDAY -> "دوشنبه"
+            java.util.Calendar.TUESDAY -> "سه‌شنبه"
+            java.util.Calendar.WEDNESDAY -> "چهارشنبه"
+            java.util.Calendar.THURSDAY -> "پنجشنبه"
+            else -> "جمعه"
+        }
+        // تبدیل میلادی به جلالی (الگوریتم استاندارد)
+        val gy = c.get(java.util.Calendar.YEAR)
+        val gm = c.get(java.util.Calendar.MONTH) + 1
+        val gd = c.get(java.util.Calendar.DAY_OF_MONTH)
+        val gdm = intArrayOf(0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+        val gy2 = if (gm > 2) gy + 1 else gy
+        var days = 355666L + 365L * gy + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400 +
+            gd + gdm[gm - 1]
+        var jy = -1595 + 33 * (days / 12053)
+        days %= 12053
+        jy += 4 * (days / 1461)
+        days %= 1461
+        if (days > 365) {
+            jy += (days - 1) / 365
+            days = (days - 1) % 365
+        }
+        val jm: Int
+        val jd: Int
+        if (days < 186) {
+            jm = 1 + (days / 31).toInt()
+            jd = 1 + (days % 31).toInt()
+        } else {
+            jm = 7 + ((days - 186) / 30).toInt()
+            jd = 1 + ((days - 186) % 30).toInt()
+        }
+        val months = arrayOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+        return "$dow ${faDigits("$jd")} ${months[(jm - 1).coerceIn(0, 11)]}"
     }
 }

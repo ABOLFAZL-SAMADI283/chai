@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>capture</title>
+<style>
+  html,body{margin:0;padding:0;background:#F4EFE5}
+  #wrap{position:absolute;top:0;left:0;transform-origin:0 0}
+  iframe{border:0;position:absolute;top:0;left:0;background:#F4EFE5}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="f" src="mockup-v2.html" width="1500" height="6500" scrolling="no"></iframe></div>
+<script>
+const qs = new URLSearchParams(location.search);
+const id = qs.get('id') || 's-home';
+const SCALE = Number(qs.get('scale') || 2.5);
+
+function shoot() {
+  const f = document.getElementById('f');
+  const d = f.contentDocument, w = f.contentWindow;
+  const st = d.createElement('style');
+  st.textContent = `
+    body{background:transparent!important}
+    .phone{padding:0!important;background:transparent!important;border-radius:0!important;
+           box-shadow:none!important;transform:none!important;margin:0!important}
+    .phone::after{display:none!important}
+    .screen{border-radius:0!important}
+    *{animation:none!important;transition:none!important}
+  `;
+  d.head.appendChild(st);
+  const el = d.getElementById(id);
+  if (!el) { document.title = 'MISSING ' + id; return; }
+  const r = el.getBoundingClientRect();
+  const wrap = document.getElementById('wrap');
+  wrap.style.transform = 'scale(' + SCALE + ')';
+  f.style.left = (-r.left) + 'px';
+  f.style.top = (-r.top) + 'px';
+  document.body.style.width = Math.round(r.width * SCALE) + 'px';
+  document.body.style.height = Math.round(r.height * SCALE) + 'px';
+  document.title = 'READY ' + id + ' ' + Math.round(r.width) + 'x' + Math.round(r.height);
+}
+
+const f = document.getElementById('f');
+f.addEventListener('load', () => {
+  // فونت‌ها و چیدمان قبل از عکس گرفتن
+  setTimeout(() => { try { shoot(); } catch (e) { document.title = 'ERR ' + e.message; } }, 400);
+});
+</script>
+</body>
+</html>

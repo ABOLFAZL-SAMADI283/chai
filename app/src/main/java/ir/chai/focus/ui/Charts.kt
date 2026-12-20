@@ -1,14 +1,14 @@
 package ir.chai.focus.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,142 +18,205 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import ir.chai.focus.SessionStore
-import ir.chai.focus.Stats
+import androidx.compose.ui.unit.sp
+import ir.chai.focus.DayStat
+import ir.chai.focus.TimeFmt
 
-/* ───────────────── نمودار ستونی هفته ───────────────── */
+/* ───────────────────── استکان شیشه‌ای (viewBox ‎0 0 28 40‎) ───────────────────── */
 
-@Composable
-fun WeeklyBarChart(
-    data: List<Pair<String, Int>>,   // (کلید روز، ثانیه)
-    modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 96.dp
-) {
-    val max = (data.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
-    // رشد پله‌ای ستون‌ها
-    val grow by animateFloatAsState(
-        targetValue = if (data.isNotEmpty()) 1f else 0f,
-        animationSpec = tween(900, easing = FastOutSlowInEasing),
-        label = "barsGrow"
-    )
-    Column(modifier = modifier) {
-        Box(modifier = Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.BottomStart) {
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxWidth().height(height)) {
-                val n = data.size
-                if (n == 0) return@Canvas
-                val gap = size.width / n * 0.28f
-                val barW = size.width / n - gap
-                data.forEachIndexed { i, (_, sec) ->
-                    // هر ستون کمی دیرتر از قبلی رشد می‌کند
-                    val local = ((grow * (n + 2.5f) - i) / 2.5f).coerceIn(0f, 1f)
-                    val ratio = sec.toFloat() / max
-                    val barH = (size.height * ratio * local).coerceAtLeast(if (sec > 0) 6f else 2f)
-                    val x = i * (barW + gap)
-                    val isToday = i == n - 1
-                    drawRoundRect(
-                        color = if (isToday) Chai.Primary else Chai.Soft,
-                        topLeft = Offset(x, size.height - barH),
-                        size = Size(barW, barH),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f, 8f)
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach { d ->
-                Text(
-                    d,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Chai.Text2,
-                    modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-        }
-    }
+private fun glassPath(): Path = Path().apply {
+    moveTo(4.8f, 4.6f)
+    cubicTo(5.4f, 8.2f, 9.4f, 11f, 10.2f, 17f)
+    cubicTo(10.9f, 22.5f, 9.2f, 28.5f, 7.2f, 34.2f)
+    quadraticTo(14f, 36.8f, 20.8f, 34.2f)
+    cubicTo(18.8f, 28.5f, 17.1f, 22.5f, 17.8f, 17f)
+    cubicTo(18.6f, 11f, 22.6f, 8.2f, 23.2f, 4.6f)
+    close()
 }
 
-/* ───────────────── heatmap تقویمی ───────────────── */
-
+/**
+ * استکان چای. [fillPercent] از ۰ تا ۱۰۰.
+ * اگر [outline] داده شود (مثل امروز در سینی استراک) رنگ خط همان می‌شود.
+ */
 @Composable
-fun FocusHeatmap(
-    days: List<Int>,                // دقیقهٔ تمرکز هر روز (از قدیم به جدید)
+fun GlassCup(
+    fillPercent: Float,
     modifier: Modifier = Modifier,
-    cellSize: androidx.compose.ui.unit.Dp = 16.dp
+    outline: Color? = null
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        days.chunked(7).forEach { week ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                week.forEach { min ->
-                    val color = when {
-                        min <= 0 -> Color(0xFFF3EDE3)
-                        min < 30 -> Color(0xFFD9F2EE)
-                        min < 60 -> Color(0xFFA5E5DC)
-                        min < 120 -> Color(0xFF5CC9BA)
-                        else -> Chai.Primary
+    val dark = Chai.isDark
+    val teaTop = if (dark) Color(0xFFF2B55C) else Color(0xFFE9A44C)
+    val teaBottom = if (dark) Color(0xFFC26F28) else Color(0xFFB05B20)
+    val filled = fillPercent > 0.5f
+    val line = outline ?: if (filled) Color(0xD1F7F0E0) else Color(0x57F7F0E0)
+
+    Canvas(modifier = modifier) {
+        val sx = size.width / 28f
+        val sy = size.height / 40f
+        withTransform({ scale(sx, sy, pivot = Offset.Zero) }) {
+            val glass = glassPath()
+            drawPath(glass, color = if (filled) Color(0x0DFFFFFF) else Color(0x06FFFFFF))
+            if (filled) {
+                val top = 36f - (fillPercent.coerceIn(0f, 100f) / 100f) * 30.5f
+                clipPath(glass) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(teaTop, teaBottom),
+                            startY = top,
+                            endY = 37f
+                        ),
+                        topLeft = Offset(0f, top),
+                        size = Size(28f, 40f - top)
+                    )
+                    val highlight = Path().apply {
+                        moveTo(7.6f, 9.5f)
+                        cubicTo(8.4f, 13f, 10.6f, 15.8f, 11.2f, 19f)
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(cellSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(color)
+                    drawPath(
+                        highlight,
+                        color = Color(0x47FFFFFF),
+                        style = Stroke(width = 1.1f, cap = StrokeCap.Round)
                     )
                 }
-                repeat(7 - week.size) { Spacer(Modifier.size(cellSize)) }
             }
+            val dash = if (filled) null else PathEffect.dashPathEffect(floatArrayOf(2.4f, 2.6f), 0f)
+            drawPath(
+                glass,
+                color = line,
+                style = Stroke(
+                    width = 1.45f,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                    pathEffect = dash
+                )
+            )
+            drawOval(
+                color = line,
+                topLeft = Offset(14f - 9.1f, 4.7f - 1.5f),
+                size = Size(18.2f, 3f),
+                style = Stroke(width = 1.25f, pathEffect = dash)
+            )
         }
     }
 }
 
-/* ───────────────── تفکیک بر اساس هدف ───────────────── */
+/* ───────────────────── سینی استراک (۶ روز + امروز) ───────────────────── */
 
 @Composable
-fun GoalBreakdown(
-    sessions: List<ir.chai.focus.FocusSession>,
+fun StreakTray(
+    pastFills: List<Float>,
+    pastLabels: List<String>,
+    todayFill: Float,
     modifier: Modifier = Modifier
 ) {
-    val byGoal = Stats.byGoal(sessions)
-    val total = byGoal.values.sum().coerceAtLeast(1)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        byGoal.entries.sortedByDescending { it.value }.forEach { (goalId, sec) ->
-            val goal = ir.chai.focus.Goal.byId(goalId)
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(goal.label, style = MaterialTheme.typography.bodySmall, color = Chai.Text)
-                    Text(
-                        "${(sec * 100 / total)}٪",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Chai.Text2,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        pastFills.forEachIndexed { i, f ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Chai.Soft)
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
                 ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 4.dp)
+                    ) {
+                        GlassCup(fillPercent = f, modifier = Modifier.size(23.dp, 34.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = pastLabels.getOrElse(i) { "" },
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            fontWeight = FontWeight.SemiBold,
+                            color = Chai.StreakInk2
+                        )
+                    }
+                }
+            }
+        }
+        // امروز — کاشی شیشه‌ای روشن با خط زعفرانی
+        val todayShape = RoundedCornerShape(12.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(todayShape)
+                .background(Color.White.copy(alpha = 0.065f))
+                .border(1.dp, Color.White.copy(alpha = 0.09f), todayShape)
+                .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 4.dp)
+        ) {
+            GlassCup(
+                fillPercent = todayFill,
+                modifier = Modifier.size(23.dp, 34.dp),
+                outline = Chai.StreakAmber
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "امروز",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                fontWeight = FontWeight.Bold,
+                color = Chai.StreakAmber
+            )
+        }
+    }
+}
+
+/* ───────────────────── نقشهٔ حرارتی ۵ هفته ───────────────────── */
+
+fun heatColor(level: Int): Color = when (level) {
+    0 -> Chai.Surface2
+    1 -> lerp(Chai.Surface2, Chai.Amber, 0.22f)
+    2 -> lerp(Chai.Surface2, Chai.Amber, 0.45f)
+    3 -> lerp(Chai.Surface2, Chai.Amber, 0.72f)
+    else -> Chai.Amber
+}
+
+@Composable
+fun HeatmapGrid(
+    levels: List<Int>,
+    todayIndex: Int,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        levels.chunked(7).forEachIndexed { row, week ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                week.forEachIndexed { col, level ->
+                    val idx = row * 7 + col
+                    val isToday = idx == todayIndex
+                    val shape = RoundedCornerShape(6.dp)
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(sec.toFloat() / total)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(Chai.Primary)
+                            .weight(1f)
+                            .height(19.dp)
+                            .clip(shape)
+                            .background(if (isToday) Color.Transparent else heatColor(level))
+                            .then(
+                                if (isToday) Modifier.border(1.5.dp, Chai.Amber.copy(alpha = 0.85f), shape)
+                                else Modifier
+                            )
                     )
                 }
             }
@@ -161,37 +224,72 @@ fun GoalBreakdown(
     }
 }
 
-/* ───────────────── کارت آمار ───────────────── */
+/* ───────────────────── نمودار ۷ روز اخیر ───────────────────── */
 
 @Composable
-fun StatCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    accent: Color = Chai.Text,
-    animatedValue: Int? = null
+fun WeekBarChart(
+    days: List<DayStat>,
+    modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Chai.Surface)
-            .padding(14.dp)
+    val maxSec = (days.maxOfOrNull { it.sec } ?: 0).coerceAtLeast(1)
+    Row(
+        modifier = modifier.fillMaxWidth().height(94.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = Chai.Text2)
-        Spacer(Modifier.height(4.dp))
-        if (animatedValue != null) {
-            AnimatedNumber(
-                value = animatedValue,
-                style = MaterialTheme.typography.headlineSmall,
-                color = accent
-            )
-        } else {
-            Text(
-                value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = accent
-            )
+        days.forEach { d ->
+            val isToday = d.isToday
+            val barH = when {
+                isToday -> 9.dp
+                d.sec <= 0 -> 5.dp
+                else -> (76f * d.sec / maxSec).coerceAtLeast(8f).dp
+            }
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom
+            ) {
+                if (isToday) {
+                    Box(
+                        modifier = Modifier
+                            .width(19.dp)
+                            .height(9.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .border(1.5.dp, Chai.Amber.copy(alpha = 0.7f), RoundedCornerShape(5.dp))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .width(19.dp)
+                            .height(barH)
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = 7.dp,
+                                    topEnd = 7.dp,
+                                    bottomStart = 4.dp,
+                                    bottomEnd = 4.dp
+                                )
+                            )
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFFE5A24B), Color(0xFFC07428))
+                                )
+                            )
+                    )
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = if (isToday) "امروز" else TimeFmt.weekdayLetter(d.dayStart),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        lineHeight = 11.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    ),
+                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isToday) Chai.AmberStrong else Chai.Ink2,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

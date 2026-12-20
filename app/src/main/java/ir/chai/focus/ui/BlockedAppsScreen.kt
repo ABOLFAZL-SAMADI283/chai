@@ -3,28 +3,26 @@ package ir.chai.focus.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,6 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ir.chai.focus.Prefs
+import ir.chai.focus.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,7 +64,7 @@ suspend fun loadInstalledApps(ctx: Context): List<InstalledApp> = withContext(Di
 
 /**
  * انتخاب اپ‌هایی که در زمان تمرکز قفل شوند.
- * اپ‌های پیش‌فرض (تلگرام و…) همیشه قفل می‌شوند؛ اینجا می‌توانی اضافه کنی.
+ * اپ‌های پیش‌فرض هر هدف همیشه بر اساس هدف قفل می‌شوند؛ اینجا می‌توانی اپ‌های بیشتری اضافه کنی.
  */
 @Composable
 fun BlockedAppsScreen(
@@ -88,26 +89,45 @@ fun BlockedAppsScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Chai.Bg)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "بازگشت",
-                        tint = Chai.Text
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onBack() }
+                        .padding(6.dp)
+                ) {
+                    LineIcon(R.drawable.ic_ln_chev, Chai.Ink, size = 22.dp, description = "بازگشت")
+                }
+                Spacer(Modifier.width(4.dp))
+                Column(Modifier.weight(1f)) {
+                    Overline("قفل حواس‌پرتها")
+                    Text(
+                        text = "اپ‌های قفل‌شونده",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 30.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Chai.Ink
                     )
                 }
-                Spacer(Modifier.size(4.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("اپ‌های قفل‌شونده", style = MaterialTheme.typography.titleLarge, color = Chai.Text)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Chai.AmberSoft)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                ) {
                     Text(
-                        "${selected.size} اپ انتخاب شده",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Chai.Text2
+                        text = "${faNum(selected.size)} اپ انتخابی",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 14.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Chai.AmberStrong
                     )
                 }
             }
@@ -115,10 +135,10 @@ fun BlockedAppsScreen(
 
         item {
             Text(
-                "تلگرام، اینستاگرام، یوتیوب و… همیشه بر اساس هدف قفل می‌شوند. " +
-                    "هر اپ دیگری که اینجا انتخاب کنی هم در هر جلسه قفل خواهد شد.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Chai.Text2
+                text = "تلگرام، اینستاگرام، یوتیوب و… بر اساس هدفِ جلسه همیشه قفل می‌شوند. " +
+                    "هر اپ دیگری که اینجا انتخاب کنی، در همهٔ جلسه‌ها هم قفل خواهد شد.",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 20.sp),
+                color = Chai.Ink2
             )
         }
 
@@ -126,65 +146,80 @@ fun BlockedAppsScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("جست‌وجوی اپ") },
+                placeholder = { Text("جست‌وجوی اپ…", style = MaterialTheme.typography.bodySmall, color = Chai.Ink2) },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Chai.Text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Chai.Ink),
+                colors = chaiFieldColors(),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
         if (apps == null) {
             item {
-                Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Chai.Primary)
+                Box(
+                    Modifier.fillMaxWidth().padding(30.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Chai.Amber, strokeWidth = 2.5.dp)
                 }
             }
         } else if (filtered.isEmpty()) {
             item {
                 Text(
-                    "اپی پیدا نشد",
+                    text = "اپی پیدا نشد.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Chai.Text2
+                    color = Chai.Ink2,
+                    modifier = Modifier.padding(vertical = 12.dp)
                 )
             }
         } else {
             items(filtered, key = { it.pkg }) { app ->
                 val isOn = app.pkg in selected
+                val shape = RoundedCornerShape(14.dp)
                 Row(
-                    Modifier
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(shape)
                         .background(Chai.Surface)
+                        .border(1.dp, if (isOn) Chai.Amber.copy(alpha = 0.55f) else Chai.Line, shape)
                         .clickable { onToggle(app.pkg) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            app.label,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Chai.Text,
-                            fontWeight = if (isOn) FontWeight.Bold else FontWeight.Normal
+                            text = app.label,
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, lineHeight = 19.sp),
+                            color = Chai.Ink,
+                            fontWeight = if (isOn) FontWeight.Bold else FontWeight.Medium
                         )
                         Text(
-                            app.pkg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Chai.Text2
+                            text = app.pkg,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 13.sp),
+                            color = Chai.Ink2
                         )
                     }
-                    if (isOn) {
-                        Icon(
-                            Icons.Filled.CheckCircle,
-                            contentDescription = "قفل می‌شود",
-                            tint = Chai.Primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    } else {
-                        Checkbox(
-                            checked = false,
-                            onCheckedChange = { onToggle(app.pkg) }
-                        )
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (isOn) Chai.SelectBg else Color.Transparent)
+                            .then(
+                                if (isOn) Modifier
+                                else Modifier.border(1.2.dp, Chai.Line, RoundedCornerShape(9.dp))
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isOn) {
+                            LineIcon(
+                                res = R.drawable.ic_ln_check,
+                                tint = Chai.SelectFg,
+                                size = 15.dp,
+                                description = "قفل می‌شود"
+                            )
+                        }
                     }
                 }
             }

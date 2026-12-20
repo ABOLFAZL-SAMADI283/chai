@@ -1,100 +1,141 @@
 package ir.chai.focus.ui
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import ir.chai.focus.R
 
-/* ───────────────────────── پالت دوگانه (روشن/تیره) ─────────────────────────
+/* ─────────────────────── «فنجان و دفتر» — کاغذ، جوهر، چای ───────────────────────
  *
- * چرا این‌طور؟ قبلاً رنگ‌ها ثابت بودند و در تم تاریک متن مشکی روی پس‌زمینهٔ تیره
- * ناخوانا می‌شد. حالا هر رنگ از پالت فعال خوانده می‌شود و با عوض شدن تم،
- * همهٔ صفحه‌ها دوباره رنگ می‌گیرند.
+ * پالت از موکاپ تأییدشدهٔ ۲.۱ گرفته شده است:
+ * کاغذ گرم، جوهر کاجی، چایِ دم‌کشیده و یک زعفرانِ آرام.
+ * هر رنگ از پالت تم فعال خوانده می‌شود، پس هیچ صفحه‌ای رنگ ثابتِ ناخوانا ندارد.
  */
+
 private data class Palette(
     val bg: Color,
     val surface: Color,
     val surface2: Color,
-    val primary: Color,
-    val primary2: Color,
-    val soft: Color,
-    val tea: Color,
-    val milk: Color,
-    val gold: Color,
-    val gold2: Color,
-    val text: Color,
-    val text2: Color,
+    val ink: Color,
+    val ink2: Color,
     val line: Color,
+    val selectBg: Color,
+    val selectFg: Color,
+    val sage: Color,
+    val okBg: Color,
+    val okFg: Color,
+    val amber: Color,
+    val amberStrong: Color,
+    val amberSoft: Color,
+    val tea: Color,
+    val teaDeep: Color,
+    val ctaFrom: Color,
+    val ctaTo: Color,
+    val ctaFg: Color,
     val danger: Color,
-    val blockBg: Color,
-    val heroTop: Color,
-    val heroMid: Color,
-    val heroBottom: Color,
-    val onHero: Color
+    val dangerSoft: Color,
+    val streakBg: Color,
+    val streakBorder: Color,
+    val streakInk: Color,
+    val streakInk2: Color,
+    val streakAmber: Color,
+    val logoTile: Color,
+    val logoCup: Color,
+    val logoRim: Color,
+    val steam: Color,
+    val blockBg: Color
 )
 
 private val LightPalette = Palette(
-    bg = Color(0xFFF5F0E6),
-    surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFF1EADD),
-    primary = Color(0xFF0F766E),
-    primary2 = Color(0xFF12A594),
-    soft = Color(0xFFD9F3EE),
-    tea = Color(0xFF8B5E3C),
-    milk = Color(0xFFF5EFDF),
-    gold = Color(0xFFE0A63C),
-    gold2 = Color(0xFFF0B85A),
-    text = Color(0xFF12211E),
-    text2 = Color(0xFF6E807C),
-    line = Color(0xFFE7DFD1),
-    danger = Color(0xFFDE5252),
-    blockBg = Color(0xFF12211E),
-    heroTop = Color(0xFF0B4F4A),
-    heroMid = Color(0xFF0F766E),
-    heroBottom = Color(0xFF139C8E),
-    onHero = Color(0xFFF2FFFC)
+    bg = Color(0xFFF4ECDD),
+    surface = Color(0xFFFBF7EF),
+    surface2 = Color(0xFFECE3D2),
+    ink = Color(0xFF16322C),
+    ink2 = Color(0xFF68766F),
+    line = Color(0xFFDDD0BA),
+    selectBg = Color(0xFF173F38),
+    selectFg = Color(0xFFF7F0E0),
+    sage = Color(0xFFDFE8DC),
+    okBg = Color(0xFFDFE8DC),
+    okFg = Color(0xFF173F38),
+    amber = Color(0xFFC07428),
+    amberStrong = Color(0xFFA1551B),
+    amberSoft = Color(0xFFF3E3CB),
+    tea = Color(0xFFC4752A),
+    teaDeep = Color(0xFF96491A),
+    ctaFrom = Color(0xFFBC6A2A),
+    ctaTo = Color(0xFF9A4D1B),
+    ctaFg = Color(0xFFFFF8EC),
+    danger = Color(0xFFB8453C),
+    dangerSoft = Color(0x1AB8453C),
+    streakBg = Color(0xFF173F38),
+    streakBorder = Color(0xFF173F38),
+    streakInk = Color(0xFFF7F0E0),
+    streakInk2 = Color(0xFFB4CCC4),
+    streakAmber = Color(0xFFF0B25A),
+    logoTile = Color(0xFFE8DECB),
+    logoCup = Color(0xFFFBF5E8),
+    logoRim = Color(0xFF8B5E3C),
+    steam = Color(0x948B5E3C),
+    blockBg = Color(0xFF0A1E1B)
 )
 
 private val DarkPalette = Palette(
-    bg = Color(0xFF0B1614),
-    surface = Color(0xFF122420),
-    surface2 = Color(0xFF182E29),
-    primary = Color(0xFF2DD4BF),
-    primary2 = Color(0xFF5EEAD4),
-    soft = Color(0xFF11352F),
-    tea = Color(0xFFCFA075),
-    milk = Color(0xFF162421),
-    gold = Color(0xFFF0B85A),
-    gold2 = Color(0xFFF5C97B),
-    text = Color(0xFFEDF6F3),
-    text2 = Color(0xFF8FA9A2),
-    line = Color(0xFF213530),
-    danger = Color(0xFFFF8A8A),
-    blockBg = Color(0xFF08110F),
-    heroTop = Color(0xFF083B37),
-    heroMid = Color(0xFF0E6A61),
-    heroBottom = Color(0xFF16A08F),
-    onHero = Color(0xFFEDFFFB)
+    bg = Color(0xFF0C1513),
+    surface = Color(0xFF13221E),
+    surface2 = Color(0xFF1B2E28),
+    ink = Color(0xFFF2EBDC),
+    ink2 = Color(0xFF9AACA2),
+    line = Color(0xFF263B34),
+    selectBg = Color(0xFF2C6C5E),
+    selectFg = Color(0xFFF6F1E3),
+    sage = Color(0xFF1F3A33),
+    okBg = Color(0xFF1F3A33),
+    okFg = Color(0xFF93D6C2),
+    amber = Color(0xFFE8A24C),
+    amberStrong = Color(0xFFF0B25A),
+    amberSoft = Color(0xFF2A2418),
+    tea = Color(0xFFE3A04A),
+    teaDeep = Color(0xFFC0712A),
+    ctaFrom = Color(0xFFF0B55E),
+    ctaTo = Color(0xFFD68E37),
+    ctaFg = Color(0xFF1F1407),
+    danger = Color(0xFFF08A7E),
+    dangerSoft = Color(0x1FF08A7E),
+    streakBg = Color(0xFF183830),
+    streakBorder = Color(0xFF2A5046),
+    streakInk = Color(0xFFF7F0E0),
+    streakInk2 = Color(0xFFAAC6BD),
+    streakAmber = Color(0xFFF0B25A),
+    logoTile = Color(0xFF172621),
+    logoCup = Color(0xFF1C2D27),
+    logoRim = Color(0xFFCFA075),
+    steam = Color(0x85F0B25A),
+    blockBg = Color(0xFF08110F)
 )
 
 /**
- * رنگ‌های برند. هر رنگ از پالتِ تم فعال خوانده می‌شود؛ بنابراین همهٔ صفحه‌ها
- * بدون تغییر تک‌تک فراخوانی‌ها، در تم تاریک هم درست دیده می‌شوند.
+ * رنگ‌های برند چای. هر رنگ از پالت تم فعال خوانده می‌شود.
+ * نام‌های قدیمی (Teal/Soft/Milk/...) هم برای سازگاری باقی مانده‌اند.
  */
 object Chai {
-    /** وضعیت تم — از داخل ChaiTheme مقدار می‌گیرد */
     private val darkState = mutableStateOf(false)
 
     fun setDark(value: Boolean) {
@@ -105,35 +146,70 @@ object Chai {
 
     private val p: Palette get() = if (darkState.value) DarkPalette else LightPalette
 
-    val Bg get() = p.bg                     // کرم کاغذی
-    val Surface get() = p.surface           // کارت
-    val Surface2 get() = p.surface2         // کاشی داخلی
-    val Primary get() = p.primary           // سبز چای
-    val Teal get() = p.primary              // نام قدیمی، برای سازگاری
-    val Primary2 get() = p.primary2         // سبز روشن
-    val Soft get() = p.soft                 // پس‌زمینهٔ کاشی سبز
-    val Tea get() = p.tea                   // قهوهٔ چای
-    val Milk get() = p.milk                 // فوم شیر
-    val Gold get() = p.gold                 // مدال
-    val Gold2 get() = p.gold2               // طلایی روشن
-    val Text get() = p.text                 // متن اصلی
-    val Text2 get() = p.text2               // متن دوم
-    val Line get() = p.line                 // خط جداکننده
+    /* کاغذ و جوهر */
+    val Bg get() = p.bg
+    val Surface get() = p.surface
+    val Surface2 get() = p.surface2
+    val Ink get() = p.ink
+    val Ink2 get() = p.ink2
+    val Text get() = p.ink
+    val Text2 get() = p.ink2
+    val Line get() = p.line
+
+    /* انتخاب و سبز کاجی */
+    val SelectBg get() = p.selectBg
+    val SelectFg get() = p.selectFg
+    val Primary get() = p.selectBg
+    val Teal get() = p.selectBg
+    val Primary2 get() = p.amber
+    val Soft get() = p.sage
+    val Sage get() = p.sage
+    val OkBg get() = p.okBg
+    val OkFg get() = p.okFg
+
+    /* چای و زعفران */
+    val Amber get() = p.amber
+    val AmberStrong get() = p.amberStrong
+    val AmberSoft get() = p.amberSoft
+    val Tea get() = p.tea
+    val TeaDeep get() = p.teaDeep
+    val Gold get() = p.amber
+    val Gold2 get() = p.streakAmber
+    val Milk get() = p.surface2
+
+    /* CTA */
+    val CtaFrom get() = p.ctaFrom
+    val CtaTo get() = p.ctaTo
+    val CtaFg get() = p.ctaFg
+    val CtaBrush: Brush get() = Brush.linearGradient(listOf(p.ctaFrom, p.ctaTo))
+
+    /* وضعیت‌ها */
     val Danger get() = p.danger
+    val DangerSoft get() = p.dangerSoft
     val BlockBg get() = p.blockBg
 
-    /* هیرو / گرادیان برند */
-    val HeroTop get() = p.heroTop
-    val HeroMid get() = p.heroMid
-    val HeroBottom get() = p.heroBottom
-    val OnHero get() = p.onHero
+    /* پنل استراک */
+    val StreakBg get() = p.streakBg
+    val StreakBorder get() = p.streakBorder
+    val StreakInk get() = p.streakInk
+    val StreakInk2 get() = p.streakInk2
+    val StreakAmber get() = p.streakAmber
 
-    /** گرادیان هیرو — آماده برای پس‌زمینهٔ کارت‌های بزرگ */
-    val heroBrush: Brush
-        get() = Brush.linearGradient(listOf(p.heroTop, p.heroMid, p.heroBottom))
+    /* لوگو */
+    val LogoTile get() = p.logoTile
+    val LogoCup get() = p.logoCup
+    val LogoRim get() = p.logoRim
+    val SteamColor get() = p.steam
 
-    fun goldSoft(alpha: Float = 0.16f): Color = p.gold.copy(alpha = alpha)
-    fun primarySoft(alpha: Float = 0.12f): Color = p.primary.copy(alpha = alpha)
+    /* سازگاری با کدهای قبلی */
+    val HeroTop get() = p.streakBg
+    val HeroMid get() = p.selectBg
+    val HeroBottom get() = p.teaDeep
+    val OnHero get() = p.streakInk
+    val heroBrush: Brush get() = Brush.verticalGradient(listOf(p.streakBg, p.selectBg, p.teaDeep))
+
+    fun goldSoft(alpha: Float = 0.16f): Color = p.amber.copy(alpha = alpha)
+    fun primarySoft(alpha: Float = 0.12f): Color = p.selectBg.copy(alpha = alpha)
 }
 
 /* ───────────────────────── فونت ───────────────────────── */
@@ -144,50 +220,52 @@ private val Vazir = FontFamily(
 )
 
 val ChaiTypography = Typography(
-    displaySmall = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 44.sp),
-    headlineMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 36.sp),
-    headlineSmall = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyLarge = TextStyle(fontFamily = Vazir, fontSize = 15.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = Vazir, fontSize = 13.5.sp, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontFamily = Vazir, fontSize = 12.sp, lineHeight = 19.sp),
-    labelLarge = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 14.sp),
-    labelMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 12.sp),
-    labelSmall = TextStyle(fontFamily = Vazir, fontSize = 10.5.sp, textAlign = TextAlign.Center)
+    displaySmall = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 46.sp),
+    headlineLarge = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 37.sp),
+    headlineSmall = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 32.sp),
+    titleLarge = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 28.sp),
+    titleMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 25.sp),
+    titleSmall = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 21.sp),
+    bodyLarge = TextStyle(fontFamily = Vazir, fontSize = 14.5.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontFamily = Vazir, fontSize = 13.sp, lineHeight = 23.sp),
+    bodySmall = TextStyle(fontFamily = Vazir, fontSize = 11.5.sp, lineHeight = 19.sp),
+    labelLarge = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 21.sp),
+    labelMedium = TextStyle(fontFamily = Vazir, fontWeight = FontWeight.Medium, fontSize = 11.5.sp, lineHeight = 19.sp),
+    labelSmall = TextStyle(fontFamily = Vazir, fontSize = 9.5.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
 )
 
 /* ───────────────────────── رنگ‌بندی متریال ───────────────────────── */
 private val LightColors = lightColorScheme(
-    primary = LightPalette.primary,
-    onPrimary = Color.White,
-    primaryContainer = LightPalette.soft,
-    onPrimaryContainer = LightPalette.primary,
-    secondary = LightPalette.tea,
-    onSecondary = Color.White,
+    primary = LightPalette.selectBg,
+    onPrimary = LightPalette.selectFg,
+    primaryContainer = LightPalette.sage,
+    onPrimaryContainer = LightPalette.selectBg,
+    secondary = LightPalette.amber,
+    onSecondary = Color(0xFFFFF8EC),
     background = LightPalette.bg,
-    onBackground = LightPalette.text,
+    onBackground = LightPalette.ink,
     surface = LightPalette.surface,
-    onSurface = LightPalette.text,
-    surfaceVariant = LightPalette.milk,
-    onSurfaceVariant = LightPalette.text2,
+    onSurface = LightPalette.ink,
+    surfaceVariant = LightPalette.surface2,
+    onSurfaceVariant = LightPalette.ink2,
     outline = LightPalette.line,
     error = LightPalette.danger
 )
 
 private val DarkColors = darkColorScheme(
-    primary = DarkPalette.primary,
-    onPrimary = Color(0xFF06201D),
-    primaryContainer = DarkPalette.soft,
-    onPrimaryContainer = DarkPalette.primary2,
-    secondary = DarkPalette.tea,
-    onSecondary = Color(0xFF1B120A),
+    primary = DarkPalette.selectBg,
+    onPrimary = DarkPalette.selectFg,
+    primaryContainer = DarkPalette.sage,
+    onPrimaryContainer = DarkPalette.okFg,
+    secondary = DarkPalette.amber,
+    onSecondary = Color(0xFF1F1407),
     background = DarkPalette.bg,
-    onBackground = DarkPalette.text,
+    onBackground = DarkPalette.ink,
     surface = DarkPalette.surface,
-    onSurface = DarkPalette.text,
+    onSurface = DarkPalette.ink,
     surfaceVariant = DarkPalette.surface2,
-    onSurfaceVariant = DarkPalette.text2,
+    onSurfaceVariant = DarkPalette.ink2,
     outline = DarkPalette.line,
     error = DarkPalette.danger
 )
@@ -197,8 +275,21 @@ fun ChaiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // پالت فعال را قبل از ترکیب محتوا تنظیم می‌کنیم
     Chai.setDark(darkTheme)
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            window.statusBarColor = Chai.Bg.toArgb()
+            window.navigationBarColor = Chai.Bg.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+    }
+
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = ChaiTypography,

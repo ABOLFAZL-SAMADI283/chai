@@ -12,12 +12,9 @@ android {
         applicationId = "ir.chai.focus"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.0.2"
+        versionCode = 10
+        versionName = "2.1.0"
         resourceConfigurations += listOf("fa", "en")
-
-        // TODO(ads): وقتی شبکهٔ تبلیغ انتخاب شد، این placeholderها و dependency تپسل فعال می‌شوند.
-        // addManifestPlaceholders(mapOf("TapsellMediationAppKey" to "YOUR_APP_ID"))
     }
 
     signingConfigs {
@@ -70,8 +67,4 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.core:core-ktx:1.13.1")
-
-    // TODO(ads): SDK تپسل فعلاً فعال نیست (بودجه/شبکه انتخاب نشده)
-    // implementation("ir.tapsell:tapsell:1.0.2-beta08")
-    // implementation("ir.tapsell.mediation.adapter:legacy:1.0.2-beta08")
 }

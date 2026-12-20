@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چای ۲.۱ — فنجان و دفتر</title>
+<style>
+  /* ───────── فونت واقعی اپ ───────── */
+  @font-face{font-family:'Vazirmatn';src:url('fonts/vazirmatn-400.ttf') format('truetype');font-weight:400;font-display:swap}
+  @font-face{font-family:'Vazirmatn';src:url('fonts/vazirmatn-500.ttf') format('truetype');font-weight:500;font-display:swap}
+  @font-face{font-family:'Vazirmatn';src:url('fonts/vazirmatn-700.ttf') format('truetype');font-weight:700;font-display:swap}
+
+  /* ───────── پالت: کاغذ، جوهرِ کاجی، چایِ دم‌کشیده ───────── */
+  :root{
+    --bg:#F4ECDD; --surface:#FBF7EF; --surface2:#ECE3D2;
+    --ink:#16322C; --ink2:#68766F; --line:#DDD0BA;
+    --select-bg:#173F38; --select-fg:#F7F0E0; --select-shadow:rgba(23,63,56,.22);
+    --sage:#DFE8DC; --ok-bg:#DFE8DC; --ok-fg:#173F38;
+    --amber:#C07428; --amber-strong:#A1551B; --amber-soft:#F3E3CB;
+    --tea:#C4752A; --tea-deep:#96491A;
+    --cta-from:#BC6A2A; --cta-to:#9A4D1B; --cta-fg:#FFF8EC; --cta-shadow:rgba(160,84,28,.28);
+    --danger:#B8453C; --danger-soft:rgba(184,69,60,.10);
+    --streak-bg:#173F38; --streak-border:#173F38; --streak-ink:#F7F0E0; --streak-ink2:#B4CCC4; --streak-amber:#F0B25A;
+    --logo-tile:#E8DECB; --logo-cup:#FBF5E8; --logo-rim:#8B5E3C; --steam:rgba(139,94,60,.58);
+    --card-shadow:0 10px 26px rgba(22,50,44,.07), 0 1px 0 rgba(22,50,44,.03);
+    --streak-shadow:0 12px 26px rgba(23,63,56,.18);
+  }
+  .dark{
+    --bg:#0C1513; --surface:#13221E; --surface2:#1B2E28;
+    --ink:#F2EBDC; --ink2:#9AACA2; --line:#263B34;
+    --select-bg:#2C6C5E; --select-fg:#F6F1E3; --select-shadow:rgba(0,0,0,.35);
+    --sage:#1F3A33; --ok-bg:#1F3A33; --ok-fg:#93D6C2;
+    --amber:#E8A24C; --amber-strong:#F0B25A; --amber-soft:#2A2418;
+    --tea:#E3A04A; --tea-deep:#C0712A;
+    --cta-from:#F0B55E; --cta-to:#D68E37; --cta-fg:#1F1407; --cta-shadow:rgba(232,162,76,.22);
+    --danger:#F08A7E; --danger-soft:rgba(240,138,126,.12);
+    --streak-bg:#183830; --streak-border:#2A5046; --streak-ink:#F7F0E0; --streak-ink2:#AAC6BD; --streak-amber:#F0B25A;
+    --logo-tile:#172621; --logo-cup:#1C2D27; --logo-rim:#CFA075; --steam:rgba(240,178,90,.52);
+    --card-shadow:0 12px 28px rgba(0,0,0,.32);
+    --streak-shadow:none;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;
+    color:#16322C;
+    background:
+      radial-gradient(900px 480px at 88% -4%, #F1E6D2 0%, transparent 60%),
+      radial-gradient(760px 460px at 4% 102%, #E3E7D9 0%, transparent 58%),
+      #EAE2D2;
+    padding:38px 22px 70px; min-height:100vh;
+  }
+
+  /* ───────── سربرگ برد ارائه ───────── */
+  .board-head{max-width:1180px;margin:0 auto 30px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#173F38;background:rgba(251,247,239,.72);border:1px solid #D8CCB7;border-radius:999px;padding:6px 13px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:#C07428;display:block}
+  .board-head h1{margin:12px 0 0;font-size:34px;font-weight:700;letter-spacing:-.4px;color:#14302A}
+  .board-head p{margin:8px 0 0;font-size:13.5px;line-height:1.95;color:#65736C;max-width:620px}
+  .notes{font-size:11.5px;line-height:1.95;color:#51625B;background:rgba(251,247,239,.6);border:1px solid #DCD1BE;border-radius:16px;padding:12px 16px;max-width:360px}
+  .notes b{color:#173F38}
+  .notes .sw{display:flex;gap:6px;margin-top:9px}
+  .notes .sw span{width:100%;height:8px;border-radius:99px;display:block}
+  .notes .sw-lbl{display:flex;justify-content:space-between;font-size:9.5px;color:#7C8A82;margin-top:5px}
+
+  /* ───────── شبکهٔ صفحه‌ها ───────── */
+  .grid{
+    max-width:1180px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(3,352px);
+    gap:34px 36px;justify-content:center;align-items:start;
+  }
+  .unit{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .unit > .label{
+    font-size:11.5px;font-weight:700;color:#3E524C;
+    background:rgba(251,247,239,.72);border:1px solid #D9CEBB;
+    border-radius:999px;padding:6px 15px;backdrop-filter:blur(4px);
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .unit > .label b{color:#A1551B;font-weight:700}
+  .unit.wide{grid-column:span 1}
+
+  /* ───────── قاب گوشی ───────── */
+  .phone{
+    width:352px;height:764px;border-radius:47px;background:#101917;padding:9px;
+    box-shadow:0 28px 60px rgba(20,40,36,.24), 0 6px 16px rgba(20,40,36,.14), inset 0 0 0 1px rgba(255,255,255,.06);
+    position:relative;flex:0 0 auto;
+  }
+  .phone::after{content:"";position:absolute;top:16px;left:50%;transform:translateX(-50%);width:78px;height:20px;border-radius:12px;background:#101917;z-index:40}
+  .screen{
+    width:100%;height:100%;border-radius:39px;overflow:hidden;
+    background:var(--bg);color:var(--ink);
+    position:relative;display:flex;flex-direction:column;
+    transition:background .2s;
+  }
+  .screen.dark{color-scheme:dark}
+  .sb{height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:4px 24px 0;font-size:10.5px;color:var(--ink2);font-weight:700;letter-spacing:.2px}
+  .sb .sig{display:flex;align-items:center;gap:4px}
+  .sb .sig i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.65}
+  .sb .sig b{display:block;width:16px;height:8px;border:1.3px solid currentColor;border-radius:2.5px;position:relative;opacity:.8}
+  .sb .sig b::after{content:"";position:absolute;inset:1.5px;inset-inline-end:5px;background:currentColor;border-radius:1px}
+  .sb.light{color:rgba(247,240,224,.78)}
+
+  .scroll{flex:1;overflow:hidden;padding:0 16px 10px;position:relative}
+  .scroll.nav-pad{padding-bottom:12px}
+
+  /* ───────── تایپوگرافی ───────── */
+  .num{font-variant-numeric:tabular-nums}
+  .overline{display:block;font-size:10.5px;font-weight:500;color:var(--ink2);letter-spacing:.1px}
+  h1,h2,h3,p{margin:0}
+  .display{font-size:25px;font-weight:700;line-height:1.45;letter-spacing:-.2px;color:var(--ink)}
+  .pagehead{padding:2px 2px 12px}
+  .pagehead h1{font-size:25px;font-weight:700;line-height:1.4;color:var(--ink);margin-top:2px}
+  .pagehead p{font-size:11.5px;line-height:1.85;color:var(--ink2);margin-top:4px}
+  .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+  /* ───────── هدر خانه ───────── */
+  .top{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0}
+  .brand{display:flex;align-items:center;gap:9px}
+  .mark{width:36px;height:36px;display:block;flex:0 0 36px}
+  .brand b{font-size:21px;font-weight:700;line-height:1;display:block;color:var(--ink)}
+  .brand small{display:block;font-size:9px;color:var(--ink2);margin-top:3px;font-weight:500}
+  .date{font-size:10.5px;font-weight:500;color:var(--ink2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+  .home-title{margin:11px 2px 12px}
+
+  /* ───────── پنل استراک (امضای طراحی) ───────── */
+  .streak{
+    background:var(--streak-bg);border:1px solid var(--streak-border);
+    border-radius:23px;padding:14px 15px 9px;color:var(--streak-ink);
+    box-shadow:var(--streak-shadow);position:relative;
+  }
+  .streak-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .s-eyebrow{font-size:10px;font-weight:500;color:var(--streak-ink2);letter-spacing:.1px}
+  .s-best{font-size:9.5px;font-weight:600;color:var(--streak-amber);background:rgba(240,178,90,.11);border-radius:999px;padding:3px 9px}
+  .streak-main{display:flex;align-items:center;gap:13px;margin-top:2px}
+  .s-num{font-size:56px;font-weight:700;line-height:1.12;color:var(--streak-ink);letter-spacing:-1px;min-width:74px}
+  .s-copy b{display:block;font-size:14px;font-weight:700;color:var(--streak-ink)}
+  .s-copy p{font-size:10.5px;line-height:1.75;color:var(--streak-ink2);margin-top:2px}
+  .tray{display:flex;align-items:flex-end;justify-content:space-between;margin-top:6px}
+  .day{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 6px 4px;border-radius:12px;min-width:38px}
+  .day em{font-style:normal;font-size:8.5px;font-weight:600;color:var(--streak-ink2);line-height:1}
+  .day.today{background:rgba(255,255,255,.065);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+  .day.today em{color:var(--streak-amber)}
+  .g{display:inline-flex;width:23px;height:34px;flex:0 0 23px}
+  .g svg{width:100%;height:100%;display:block;overflow:visible}
+
+  /* ───────── سفارش امروز (بلیت) ───────── */
+  .ticket{
+    margin-top:12px;background:var(--surface);border:1px solid var(--line);
+    border-radius:22px;padding:14px 15px 12px;box-shadow:var(--card-shadow);
+    position:relative;
+  }
+  .t-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .t-head h2{font-size:14.5px;font-weight:700;color:var(--ink)}
+  .t-head span{font-size:9.5px;color:var(--ink2);font-weight:500}
+  .goals{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+  .goal{
+    border:1px solid var(--line);background:transparent;border-radius:13px;
+    padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-family:inherit;font-size:9.5px;font-weight:500;color:var(--ink2);cursor:pointer;
+    transition:background .16s, color .16s, border-color .16s, transform .12s;
+  }
+  .goal .ic{width:20px;height:20px}
+  .goal.on{background:var(--select-bg);border-color:var(--select-bg);color:var(--select-fg);box-shadow:0 6px 14px var(--select-shadow);font-weight:700}
+  .goal:active{transform:scale(.96)}
+
+  .seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:2px}
+  .seg button{
+    flex:1;border:0;background:transparent;border-radius:9px;padding:6px 2px;
+    font-family:inherit;font-size:11.5px;font-weight:500;color:var(--ink2);cursor:pointer;
+    transition:background .16s, color .16s, box-shadow .16s;line-height:1.5;
+  }
+  .seg button.on{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(22,50,44,.12)}
+  .durations{margin-top:9px}
+
+  .perf{position:relative;border-top:1.5px dashed var(--line);margin:13px -15px 10px}
+  .perf::before,.perf::after{content:"";position:absolute;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+  .perf::before{right:-9px}
+  .perf::after{left:-9px}
+
+  .order-line{display:flex;align-items:flex-end;gap:7px;padding:0 1px}
+  .order-line b{font-size:12px;font-weight:600;color:var(--ink)}
+  .order-line .leader{flex:1;height:12px;border-bottom:1.5px dotted var(--line);margin:0 2px}
+  .order-line span{font-size:12px;font-weight:700;color:var(--amber-strong)}
+
+  .cta{
+    width:100%;border:0;border-radius:15px;height:48px;margin-top:11px;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-family:inherit;font-size:13.5px;font-weight:700;color:var(--cta-fg);
+    background:linear-gradient(135deg,var(--cta-from),var(--cta-to));
+    box-shadow:0 10px 20px var(--cta-shadow), inset 0 1px 0 rgba(255,255,255,.18);
+    cursor:pointer;transition:transform .12s, filter .16s;
+  }
+  .cta .ic{width:19px;height:19px;stroke-width:1.8}
+  .cta:active{transform:scale(.985);filter:brightness(.97)}
+  .t-fine{text-align:center;font-size:9.5px;color:var(--ink2);margin-top:8px;line-height:1.7}
+  .home-foot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:13px;font-size:9.5px;color:var(--ink2);line-height:1.7}
+  .home-foot b{font-weight:700;color:var(--ink)}
+  .home-foot i{display:block;width:3px;height:3px;border-radius:50%;background:var(--amber);opacity:.8}
+
+  /* ───────── نوار پایین (سه‌بخشی، بدون کپسول شناور) ───────── */
+  .tabbar{
+    flex:0 0 auto;display:flex;align-items:stretch;
+    border-top:1px solid var(--line);background:var(--bg);
+    padding:0 10px env(safe-area-inset-bottom,0);
+    height:60px;position:relative;
+  }
+  .tabbar a{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    text-decoration:none;color:var(--ink2);font-size:9.5px;font-weight:500;
+    position:relative;transition:color .18s;
+  }
+  .tabbar a .ic{width:22px;height:22px;stroke-width:1.75}
+  .tabbar a.on{color:var(--ink);font-weight:700}
+  .tabbar a.on::before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:20px;height:2.5px;border-radius:0 0 3px 3px;background:var(--amber)}
+  .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:96px;height:3.5px;border-radius:99px;background:var(--ink);opacity:.22}
+
+  /* ───────── صفحهٔ جلسه ───────── */
+  .screen.focus-screen{
+    background:
+      radial-gradient(360px 330px at 50% 40%, rgba(240,178,90,.10) 0%, transparent 68%),
+      radial-gradient(520px 420px at 50% 30%, #1A463D 0%, #102E29 48%, #0A1E1B 100%);
+    color:#F7F0E0;
+  }
+  .focus{flex:1;display:flex;flex-direction:column;padding:6px 22px 22px;min-height:0}
+  .focus-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .goal-chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#F3ECDD;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:6px 12px}
+  .goal-chip .ic{width:15px;height:15px;color:#F0B25A}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:500;color:#C5D9D2}
+  .live i{width:6px;height:6px;border-radius:50%;background:#F0B25A;box-shadow:0 0 0 3px rgba(240,178,90,.16);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.86)}}
+
+  .focus-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+  .timer{font-size:56px;font-weight:700;line-height:1.1;letter-spacing:1px;color:#F7F0E0;font-variant-numeric:tabular-nums;margin-top:2px}
+  .timer-sub{font-size:10.5px;font-weight:500;color:#B4CCC4;margin-top:6px}
+  .cup-stage{position:relative;width:150px;height:184px;display:flex;align-items:flex-end;justify-content:center;margin-top:10px}
+  .cup-stage .glass-svg{width:114px;height:160px;position:relative;z-index:2;display:block;overflow:visible}
+  .cup-stage::after{
+    content:"";position:absolute;bottom:9px;left:50%;transform:translateX(-50%);
+    width:136px;height:20px;border-radius:50%;z-index:1;
+    background:radial-gradient(ellipse at 50% 40%, rgba(247,240,224,.16) 0%, rgba(247,240,224,.05) 52%, transparent 72%);
+  }
+  .steam{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:78px;height:64px;z-index:3;opacity:.62;pointer-events:none}
+  .steam path{fill:none;stroke:#F7F0E0;stroke-width:2.2;stroke-linecap:round;animation:steam 3.6s ease-in-out infinite}
+  .steam path:nth-child(2){animation-delay:-1.2s;opacity:.8}
+  .steam path:nth-child(3){animation-delay:-2.4s;opacity:.6}
+  @keyframes steam{0%{transform:translateY(4px);opacity:0}35%{opacity:1}100%{transform:translateY(-9px);opacity:0}}
+
+  .lock-chip{
+    display:inline-flex;align-items:center;gap:7px;margin-top:8px;
+    font-size:9.5px;font-weight:500;color:#BFD4CD;line-height:1.6;
+    background:rgba(8,22,19,.42);border:1px solid rgba(255,255,255,.08);
+    border-radius:999px;padding:6px 12px;max-width:100%;
+  }
+  .lock-chip .ic{width:14px;height:14px;color:#F0B25A;flex:0 0 14px}
+  .lock-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .focus-bottom{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .ctl-row{display:flex;gap:26px;align-items:flex-start}
+  .ctl{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0;font-family:inherit;font-size:10px;font-weight:500;color:#C5D9D2;cursor:pointer}
+  .ctl-btn{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;transition:transform .12s, filter .16s}
+  .ctl:active .ctl-btn{transform:scale(.94)}
+  .ctl-btn.primary{background:#F7F0E0;color:#173F38;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+  .ctl-btn.stop{background:rgba(240,138,126,.10);border:1px solid rgba(240,138,126,.30);color:#F5A398}
+  .ctl-btn .ic{width:23px;height:23px}
+  .focus-fine{font-size:9.5px;color:#8FAEA5;text-align:center;line-height:1.7}
+
+  /* ───────── صفحهٔ استراک ───────── */
+  .ss{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 2px 14px;border-bottom:1px solid var(--line)}
+  .ss-num{font-size:64px;font-weight:700;line-height:1;color:var(--ink);letter-spacing:-1.5px}
+  .ss-copy{padding-top:5px;flex:1}
+  .ss-unit{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+  .ss-copy p{font-size:10.5px;line-height:1.75;color:var(--ink2);margin-top:3px}
+  .ss-best{display:inline-flex;margin-top:7px;font-size:9.5px;font-weight:600;color:var(--amber-strong);background:var(--amber-soft);border-radius:999px;padding:3px 9px}
+
+  .block{padding:13px 2px 0}
+  .b-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .b-head h2{font-size:13px;font-weight:700;color:var(--ink)}
+  .b-head span{font-size:10px;font-weight:500;color:var(--ink2)}
+  .heat-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:4px}
+  .heat-labels span{font-size:8.5px;color:var(--ink2);text-align:center;font-weight:500}
+  .heat-labels span:last-child{color:var(--amber-strong);font-weight:700}
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .heat i{display:block;height:19px;border-radius:6px;background:var(--surface2)}
+  .heat i[data-l="1"]{background:color-mix(in srgb,var(--amber) 22%, var(--surface2))}
+  .heat i[data-l="2"]{background:color-mix(in srgb,var(--amber) 45%, var(--surface2))}
+  .heat i[data-l="3"]{background:color-mix(in srgb,var(--amber) 72%, var(--surface2))}
+  .heat i[data-l="4"]{background:var(--amber)}
+  .heat i.today{background:transparent;box-shadow:inset 0 0 0 1.5px var(--amber);opacity:.85}
+  .heat-legend{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:8.5px;color:var(--ink2);justify-content:flex-end}
+  .heat-legend i{display:block;width:10px;height:10px;border-radius:3px;background:var(--surface2)}
+  .heat-legend i.l1{background:color-mix(in srgb,var(--amber) 22%, var(--surface2))}
+  .heat-legend i.l2{background:color-mix(in srgb,var(--amber) 50%, var(--surface2))}
+  .heat-legend i.l3{background:var(--amber)}
+
+  .chart{display:flex;align-items:flex-end;gap:6px;height:94px;padding-top:4px}
+  .col{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+  .col .bar{width:19px;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#E5A24B 0%, #C07428 100%);min-height:5px;display:block}
+  .col.today .bar{background:transparent;border:1.5px dashed color-mix(in srgb,var(--amber) 70%, transparent);min-height:9px;height:9px !important;border-radius:5px;width:19px}
+  .col em{font-style:normal;font-size:9px;font-weight:500;color:var(--ink2);line-height:1}
+  .col.today em{color:var(--amber-strong);font-weight:700}
+
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);margin-top:15px;padding:12px 0 2px;border-top:1px solid var(--line)}
+  .tot{text-align:center;padding:0 4px;border-inline-start:1px solid var(--line)}
+  .tot:first-child{border-inline-start:0}
+  .tot b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.5}
+  .tot span{display:block;font-size:9px;font-weight:500;color:var(--ink2);margin-top:1px;line-height:1.6}
+  .streak-note{display:flex;gap:7px;align-items:flex-start;margin:12px 2px 0;font-size:9.5px;line-height:1.75;color:var(--ink2)}
+  .streak-note .ic{width:14px;height:14px;margin-top:2px;color:var(--amber);flex:0 0 14px}
+
+  /* ───────── صفحهٔ تنظیمات ───────── */
+  .settings{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column}
+  .group{margin-top:11px}
+  .group:first-of-type{margin-top:0}
+  .group-title{font-size:10px;font-weight:700;color:var(--ink2);margin:0 5px 6px;letter-spacing:.1px}
+  .sheet{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1px 13px;box-shadow:0 2px 8px rgba(22,50,44,.035)}
+  .srow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);min-height:48px}
+  .srow:last-child{border-bottom:0}
+  .sico{width:32px;height:32px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;color:var(--ink2);flex:0 0 32px}
+  .sico .ic{width:18px;height:18px}
+  .sico.amber{background:var(--amber-soft);color:var(--amber-strong)}
+  .sico.ok{background:var(--ok-bg);color:var(--ok-fg)}
+  .sico.danger{background:var(--danger-soft);color:var(--danger)}
+  .stext{flex:1;min-width:0}
+  .stitle{display:block;font-size:12px;font-weight:600;color:var(--ink);line-height:1.6}
+  .ssub{display:block;font-size:9px;font-weight:400;color:var(--ink2);line-height:1.6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chev{width:15px;height:15px;color:var(--ink2);opacity:.65;flex:0 0 15px}
+  .seg.theme{width:120px;flex:0 0 120px;padding:2px;border-radius:10px}
+  .seg.theme button{font-size:9.5px;padding:3px 1px;border-radius:8px}
+  .seg.dur{width:142px;flex:0 0 142px;padding:2px;border-radius:10px}
+  .seg.dur button{font-size:10px;padding:3px 1px;border-radius:8px}
+  .sw{width:41px;height:24px;border-radius:99px;background:var(--line);position:relative;flex:0 0 41px;transition:background .2s;cursor:pointer}
+  .sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:var(--surface);top:3px;right:3px;transition:right .2s, left .2s, background .2s;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+  .sw.on{background:var(--select-bg)}
+  .sw.on::after{right:auto;left:3px;background:var(--select-fg)}
+  .status{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:var(--ok-fg);background:var(--ok-bg);border-radius:999px;padding:3px 9px;flex:0 0 auto}
+  .status .ic{width:11px;height:11px;stroke-width:2.2}
+  .timeval{font-size:11px;font-weight:700;color:var(--amber-strong);background:var(--amber-soft);border-radius:9px;padding:4px 10px;flex:0 0 auto}
+  .danger-title{color:var(--danger)}
+
+  /* ───────── کارت پایان جلسه ───────── */
+  .complete-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:4px 20px 20px;min-height:0}
+  .gain-l{flex:0 0 auto}
+  .g-num{white-space:nowrap}
+  .complete-card{
+    width:100%;background:#FBF7EF;color:#16322C;border-radius:26px;padding:20px 18px 16px;
+    box-shadow:0 24px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .seal{width:52px;height:52px;border-radius:18px;background:#173F38;color:#F0B25A;display:grid;place-items:center;box-shadow:0 8px 18px rgba(23,63,56,.25)}
+  .seal .ic{width:27px;height:27px}
+  .complete-card .over{font-size:10px;font-weight:500;color:#68766F;margin-top:10px}
+  .complete-card h2{font-size:22px;font-weight:700;color:#16322C;margin-top:2px}
+  .complete-card .done-sub{font-size:11px;color:#68766F;margin-top:3px}
+  .gain{
+    width:100%;margin-top:13px;background:#173F38;color:#F7F0E0;border-radius:19px;padding:11px 14px 10px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;
+  }
+  .gain-l b{display:block;font-size:9.5px;font-weight:500;color:#B4CCC4}
+  .gain-l .g-num{font-size:28px;font-weight:700;line-height:1.3;color:#F7F0E0}
+  .gain-l .g-num small{font-size:10.5px;font-weight:600;color:#F0B25A;margin-inline-start:4px}
+  .gain-r{flex:1;font-size:9.5px;line-height:1.8;color:#C9DBD5;text-align:right}
+  .gain-r b{color:#F7F0E0;font-weight:600}
+  .done-stats{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px;width:100%}
+  .done-stats div{flex:1;background:#F1E9DB;border-radius:14px;padding:7px 4px}
+  .done-stats b{display:block;font-size:14px;font-weight:700;color:#173F38;line-height:1.5}
+  .done-stats span{display:block;font-size:9px;color:#68766F}
+  .btn-soft{
+    width:100%;height:45px;border-radius:14px;border:0;margin-top:12px;cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:700;
+    background:linear-gradient(135deg,#BC6A2A,#9A4D1B);color:#FFF8EC;box-shadow:0 8px 18px rgba(160,84,28,.25);
+  }
+  .btn-ghost{
+    width:100%;height:41px;border-radius:14px;border:1px solid #DDD0BA;margin-top:8px;cursor:pointer;
+    font-family:inherit;font-size:11.5px;font-weight:600;background:transparent;color:#173F38;
+  }
+  .complete-fine{font-size:9px;color:#8A968F;margin-top:9px;line-height:1.7}
+
+  /* ───────── اسپلش ───────── */
+  .screen.splash-screen{
+    background:
+      radial-gradient(300px 300px at 50% 40%, rgba(224,166,60,.13) 0%, transparent 70%),
+      var(--bg);
+  }
+  .splash{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 26px 26px;min-height:0}
+  .splash-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:8px}
+  .splash-cup{width:212px;height:212px;position:relative;display:grid;place-items:center}
+  .splash-cup .halo{position:absolute;width:208px;height:208px;border-radius:50%;background:radial-gradient(circle, var(--amber-soft) 0%, transparent 68%);opacity:.85}
+  .splash-cup .logo{width:176px;height:176px;display:block;overflow:visible;position:relative;z-index:2;filter:drop-shadow(0 16px 22px rgba(22,50,44,.12))}
+  .splash-steam{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:74px;height:56px;z-index:3}
+  .splash-steam path{fill:none;stroke:var(--steam);stroke-width:2.6;stroke-linecap:round}
+  .splash-steam path:nth-child(2){opacity:.8}
+  .splash-steam path:nth-child(3){opacity:.55}
+  .splash-word{font-size:40px;font-weight:700;color:var(--ink);line-height:1.35;margin-top:4px;letter-spacing:-.5px}
+  .splash-tag{font-size:12px;font-weight:500;color:var(--ink2);margin-top:4px;letter-spacing:.1px}
+  .splash-bottom{display:flex;flex-direction:column;align-items:center;gap:9px}
+  .splash-loading{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:500;color:var(--ink2)}
+  .splash-loading i{width:5px;height:5px;border-radius:50%;background:var(--amber);display:block}
+  .splash-track{width:118px;height:3px;border-radius:99px;background:var(--surface2);overflow:hidden;position:relative}
+  .splash-track b{position:absolute;inset-inline-start:0;top:0;bottom:0;width:60%;border-radius:99px;background:linear-gradient(90deg,var(--cta-from),var(--cta-to))}
+  .splash-ver{font-size:8.5px;color:var(--ink2);opacity:.7}
+
+  /* کارت توضیح لوگو/اسپلش در شبکه */
+  .side-card{
+    width:352px;height:764px;border-radius:47px;padding:34px 30px;
+    background:rgba(251,247,239,.62);border:1px dashed #CDBFA8;
+    display:flex;flex-direction:column;justify-content:center;gap:14px;
+  }
+  .side-card .kicker{align-self:flex-start;margin-bottom:4px}
+  .side-card h3{font-size:23px;font-weight:700;color:#14302A;line-height:1.6}
+  .side-card p{font-size:12px;line-height:2;color:#4F615A}
+  .side-card .mini{display:flex;gap:10px;align-items:center;background:rgba(251,247,239,.85);border:1px solid #DCD1BE;border-radius:16px;padding:11px 13px}
+  .side-card .mini svg{width:42px;height:42px;flex:0 0 42px}
+  .side-card .mini b{display:block;font-size:11.5px;color:#14302A;font-weight:700}
+  .side-card .mini span{display:block;font-size:10px;line-height:1.8;color:#5D6F68;margin-top:1px}
+
+  /* ───────── پانویس برد ───────── */
+  .board-foot{max-width:1180px;margin:40px auto 0;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+  .foot-card{background:rgba(251,247,239,.72);border:1px solid #D9CEBB;border-radius:20px;padding:16px 18px}
+  .foot-card h3{font-size:13.5px;font-weight:700;color:#14302A;margin-bottom:8px}
+  .foot-card ul{margin:0;padding:0 18px 0 0;font-size:11.5px;line-height:2.1;color:#4C5E57}
+  .foot-card ul b{color:#173F38}
+  .foot-card p{font-size:11.5px;line-height:2;color:#51625B}
+  .foot-card .tag{display:inline-block;font-size:10px;font-weight:700;color:#A1551B;background:#F3E3CB;border-radius:999px;padding:4px 10px;margin:0 0 8px}
+
+  @media (max-width:1220px){
+    .grid{grid-template-columns:repeat(2,352px)}
+    .board-foot{grid-template-columns:1fr}
+  }
+  @media (max-width:780px){
+    body{padding:22px 10px 50px}
+    .grid{grid-template-columns:352px;gap:28px}
+    .board-head h1{font-size:28px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .steam path,.live i{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ───────── نمادها و گرادیان‌ها ───────── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="teaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9A44C"/>
+      <stop offset="1" stop-color="#B05B20"/>
+    </linearGradient>
+    <linearGradient id="teaGradDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2B55C"/>
+      <stop offset="1" stop-color="#C26F28"/>
+    </linearGradient>
+    <symbol id="i-cup" viewBox="0 0 24 24">
+      <path d="M5 8.5h11v5.6a5.5 5.5 0 0 1-11 0V8.5Z"/>
+      <path d="M16 10h1.7a2.8 2.8 0 0 1 0 5.6H16"/>
+      <path d="M8.3 3.4c-.7 1.1.7 1.9.1 3.1M12 3.4c-.7 1.1.7 1.9.1 3.1"/>
+      <path d="M5.5 21h10"/>
+    </symbol>
+    <symbol id="i-streak" viewBox="0 0 24 24">
+      <path d="M12.2 3.4c1.3 3 4.9 5.2 4.9 9.5a5.1 5.1 0 0 1-10.2 0c0-1.9.7-3.5 1.9-4.9.2 1.4.9 2.3 1.9 2.9-.2-2.7.1-5.2 1.5-7.5Z"/>
+      <path d="M12 17.4c-.9-.5-1.4-1.2-1.4-2.1 0-.8.6-1.3 1.1-2.1.8.6 1.7 1.4 1.7 2.3 0 .9-.6 1.6-1.4 1.9Z"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/>
+      <circle cx="15.2" cy="7.5" r="2.2"/><circle cx="8.8" cy="16.5" r="2.2"/>
+    </symbol>
+    <symbol id="i-study" viewBox="0 0 24 24">
+      <path d="M3 9.4 12 5l9 4.4-9 4.4L3 9.4Z"/>
+      <path d="M7 11.7v4.1c2.8 2 7.2 2 10 0v-4.1"/>
+      <path d="M21 9.6v5"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M4 5.6c2.8-.8 5.5-.4 8 1.2 2.5-1.6 5.2-2 8-1.2v13c-2.8-.8-5.5-.4-8 1.2-2.5-1.6-5.2-2-8-1.2v-13Z"/>
+      <path d="M12 6.8v13"/>
+    </symbol>
+    <symbol id="i-work" viewBox="0 0 24 24">
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2.2"/>
+      <path d="M9 7.5V6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 6v1.5"/>
+      <path d="M3.5 13h17"/>
+    </symbol>
+    <symbol id="i-gym" viewBox="0 0 24 24">
+      <path d="M7 9.5v5M4.3 10.5v3M17 9.5v5M19.7 10.5v3M7 12h10"/>
+    </symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24">
+      <path d="M19.2 14.6A8 8 0 1 1 9.4 4.8a6.4 6.4 0 0 0 9.8 9.8Z"/>
+      <path d="M17.5 4.5v2.2M16.4 5.6h2.2"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.4"/>
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+      <path d="M12 14.3v2.2"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <rect x="7" y="5.5" width="3.4" height="13" rx="1.1" fill="currentColor" stroke="none"/>
+      <rect x="13.6" y="5.5" width="3.4" height="13" rx="1.1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24">
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.5V4M8 8l4-4 4 4M5.5 13v6.5h13V13"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24">
+      <path d="M7 3.5h6.8l4.2 4.2v12.8H7z"/><path d="M13.8 3.5v4.2H18M9.8 12h5.4M9.8 15.5h5.4"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3.5 19 6v6c0 4.2-3 7-7 8.5C8 19 5 16.2 5 12V6l7-2.5Z"/><path d="M9 12l2.2 2.2L15.2 10"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 13h8.4L17 7"/><path d="M10.3 10.5v6M13.7 10.5v6"/>
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24">
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15L6 16.5Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M4 10v4h3l4.2 3.6V6.4L7 10H4Z"/><path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10"/>
+    </symbol>
+    <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="9" y="5" width="6" height="14" rx="1.6"/><path d="M6 8.5v7M18 8.5v7"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.3" r="7"/><path d="M12 9.5v3.8l2.4 1.9M9.8 3.2h4.4"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24">
+      <rect x="4.5" y="4.5" width="6" height="6" rx="1.6"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.6"/>
+      <rect x="4.5" y="13.5" width="6" height="6" rx="1.6"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.6"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ───────── سربرگ ───────── -->
+<header class="board-head">
+  <div>
+    <span class="kicker"><i></i> چای ۲.۱ · پیشنهاد طراحی</span>
+    <h1>فنجان و دفتر</h1>
+    <p>فقط تمرکز و استراک. بدون لیگ، بدون حساب کاربری، بدون شمارندهٔ آنلاین. کاغذ گرم، جوهرِ کاجی و چایِ دم‌کشیده؛ استراک آمده وسط صفحه و بقیه‌چیز کنارش نشسته.</p>
+  </div>
+  <div class="notes">
+    <b>پالت جدید</b> — از گرادیان‌های سبزِ قبلی فاصله گرفته؛ کاغذ و چای نقش اصلی را دارند.
+    <div class="sw">
+      <span style="background:#F4ECDD"></span><span style="background:#173F38"></span><span style="background:#C07428"></span><span style="background:#F0B25A"></span><span style="background:#0C1513"></span>
+    </div>
+    <div class="sw-lbl"><span>کاغذ</span><span>کاجی</span><span>چای</span><span>زعفران</span><span>شب</span></div>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- ═════════ ۱. خانه ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen" id="s-home">
+      <div class="sb"><span class="num">۹:۴۱</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="scroll nav-pad">
+        <div class="top">
+          <div class="brand">
+            <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+              <rect width="36" height="36" rx="11" fill="var(--logo-tile)"/>
+              <g transform="translate(-4.2 -3.7) scale(.372)">
+                <path d="M88.33 42.69 A14 14 0 0 1 88.33 69.31" fill="none" stroke="var(--logo-rim)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="var(--logo-cup)" stroke="var(--logo-rim)" stroke-width="5" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            <div><b>چای</b><small>تمرکز، بی‌هیاهو</small></div>
+          </div>
+          <span class="date">یکشنبه ۲۹ آذر</span>
+        </div>
+
+        <h1 class="display home-title">بنشین، چای‌ات را دم کن.</h1>
+
+        <!-- امضای طراحی: سینی استراک -->
+        <section class="streak" aria-label="زنجیرهٔ تمرکز">
+          <div class="streak-top">
+            <span class="s-eyebrow">زنجیرهٔ تمرکز</span>
+            <span class="s-best">بهترین: ۲۱ روز</span>
+          </div>
+          <div class="streak-main">
+            <div class="s-num num">۱۲</div>
+            <div class="s-copy">
+              <b>روز پیوسته</b>
+              <p>امروز هنوز دم نکرده‌ای؛<br>یک فنجان تا ۱۳.</p>
+            </div>
+          </div>
+          <div class="tray" id="homeTray"></div>
+        </section>
+
+        <!-- سفارش امروز -->
+        <section class="ticket" aria-label="فنجان امروز">
+          <div class="t-head"><h2>فنجان امروز</h2><span>هدف و مدت</span></div>
+          <div class="goals">
+            <button class="goal on" type="button"><svg class="ic"><use href="#i-study"/></svg><span>درس</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-book"/></svg><span>کتاب</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-work"/></svg><span>کار</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-gym"/></svg><span>ورزش</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-sleep"/></svg><span>خواب</span></button>
+          </div>
+          <div class="seg durations" role="group" aria-label="مدت تمرکز">
+            <button type="button">۱۵</button>
+            <button type="button">۲۵</button>
+            <button type="button" class="on">۳۰</button>
+            <button type="button">۴۵</button>
+            <button type="button">۶۰</button>
+          </div>
+          <div class="perf"></div>
+          <div class="order-line"><b>درس خواندن</b><i class="leader"></i><span>۳۰ دقیقه</span></div>
+          <button class="cta" type="button"><svg class="ic"><use href="#i-cup"/></svg><span>شروع تمرکز</span></button>
+          <p class="t-fine">گوشی را کنار بگذار؛ چای خودش دم می‌کشد.</p>
+        </section>
+
+        <div class="home-foot">
+          <span>امروز <b>۰ دقیقه</b></span><i></i><span>۷ روز اخیر <b>۳ ساعت و ۴۵ دقیقه</b></span>
+        </div>
+      </div>
+      <nav class="tabbar" aria-label="بخش‌ها">
+        <a class="on" href="javascript:void 0"><svg class="ic"><use href="#i-cup"/></svg>چای</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-streak"/></svg>استراک</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-settings"/></svg>تنظیمات</a>
+        <i class="homebar"></i>
+      </nav>
+    </div></div>
+    <div class="label"><b>۱</b> خانه — استراک، اول از همه</div>
+  </div>
+
+  <!-- ═════════ ۲. جلسهٔ تمرکز ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen focus-screen" id="s-session">
+      <div class="sb light"><span class="num">۹:۴۲</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="focus">
+        <div class="focus-top">
+          <span class="goal-chip"><svg class="ic"><use href="#i-study"/></svg>درس خواندن</span>
+          <span class="live"><i></i>در حال دم کشیدن</span>
+        </div>
+        <div class="focus-mid">
+          <div class="timer num">۱۸:۴۲</div>
+          <div class="timer-sub">از ۳۰ دقیقه · ۳۸٪ گذشته</div>
+          <div class="cup-stage" data-fill="38"></div>
+          <div class="lock-chip"><svg class="ic"><use href="#i-lock"/></svg><span>اینستاگرام، تلگرام و ۴ اپ دیگر قفل شدند</span></div>
+        </div>
+        <div class="focus-bottom">
+          <div class="ctl-row">
+            <button class="ctl" type="button"><span class="ctl-btn primary"><svg class="ic"><use href="#i-pause"/></svg></span>مکث</button>
+            <button class="ctl" type="button"><span class="ctl-btn stop"><svg class="ic"><use href="#i-stop"/></svg></span>پایان</button>
+          </div>
+          <p class="focus-fine">گوشی را رها کن؛ چای خودش دم می‌کشد.</p>
+        </div>
+      </div>
+    </div></div>
+    <div class="label"><b>۲</b> جلسهٔ تمرکز — فقط یک کار</div>
+  </div>
+
+  <!-- ═════════ ۳. استراک و آمار ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen" id="s-streak">
+      <div class="sb"><span class="num">۹:۴۳</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="scroll nav-pad">
+        <div class="pagehead">
+          <span class="overline">دفتر تمرکز</span>
+          <h1>استراک تو</h1>
+        </div>
+
+        <div class="ss">
+          <div class="ss-num num">۱۲</div>
+          <div class="ss-copy">
+            <span class="ss-unit">روز پیوسته</span>
+            <p>امروز هنوز دم نکرده‌ای؛ یک فنجان تا ۱۳ شدن.</p>
+            <span class="ss-best">بهترین: ۲۱ روز</span>
+          </div>
+        </div>
+
+        <section class="block">
+          <div class="b-head"><h2>۵ هفتهٔ اخیر</h2><span>۳۵ روز</span></div>
+          <div class="heat-labels"><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span><span>ش</span><span>ی</span></div>
+          <div class="heat" id="heat"></div>
+          <div class="heat-legend"><span>کم</span><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><span>زیاد</span></div>
+        </section>
+
+        <section class="block">
+          <div class="b-head"><h2>۷ روز اخیر</h2><span>۳ ساعت و ۴۵ دقیقه</span></div>
+          <div class="chart" id="chart7"></div>
+        </section>
+
+        <div class="totals">
+          <div class="tot"><b>۴۱ ساعت</b><span>مجموع تمرکز</span></div>
+          <div class="tot"><b class="num">۸۶</b><span>جلسهٔ کامل</span></div>
+          <div class="tot"><b>۶ از ۷</b><span>روزهای این هفته</span></div>
+        </div>
+
+        <p class="streak-note"><svg class="ic"><use href="#i-cup"/></svg><span>استراک یعنی هر روز دست‌کم یک جلسهٔ کامل. یک روز، یک فنجان؛ اگر امروز را از دست بدهی، زنجیره از نو شروع می‌شود.</span></p>
+      </div>
+      <nav class="tabbar" aria-label="بخش‌ها">
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-cup"/></svg>چای</a>
+        <a class="on" href="javascript:void 0"><svg class="ic"><use href="#i-streak"/></svg>استراک</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-settings"/></svg>تنظیمات</a>
+        <i class="homebar"></i>
+      </nav>
+    </div></div>
+    <div class="label"><b>۳</b> استراک — دفترِ روزهای پیوسته</div>
+  </div>
+
+  <!-- ═════════ ۴. تنظیمات ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen" id="s-settings">
+      <div class="sb"><span class="num">۹:۴۴</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="scroll nav-pad">
+        <div class="pagehead">
+          <span class="overline">چای</span>
+          <h1>تنظیمات</h1>
+          <p>همه‌چیز روی همین گوشی می‌ماند؛ نه حسابی، نه اینترنتی.</p>
+        </div>
+
+        <div class="group">
+          <div class="group-title">نگاه و حس</div>
+          <div class="sheet">
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-theme"/></svg></span>
+              <div class="stext"><span class="stitle">تم</span></div>
+              <div class="seg theme" role="group" aria-label="تم">
+                <button type="button" class="on">روشن</button><button type="button">تیره</button><button type="button">سیستم</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">تمرکز</div>
+          <div class="sheet">
+            <div class="srow">
+              <span class="sico amber"><svg class="ic"><use href="#i-timer"/></svg></span>
+              <div class="stext"><span class="stitle">مدت فنجان</span><span class="ssub">پیش‌فرضِ شروع</span></div>
+              <div class="seg dur" role="group" aria-label="مدت پیش‌فرض">
+                <button type="button">۱۵</button><button type="button">۲۵</button><button type="button" class="on">۳۰</button><button type="button">۴۵</button><button type="button">۶۰</button>
+              </div>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-sound"/></svg></span>
+              <div class="stext"><span class="stitle">صدای پایان جلسه</span><span class="ssub">وقتی فنجان تمام شد خبر می‌دهد</span></div>
+              <span class="sw on" role="switch" aria-checked="true" aria-label="صدای پایان جلسه"></span>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-vibrate"/></svg></span>
+              <div class="stext"><span class="stitle">لرزش پایان جلسه</span></div>
+              <span class="sw on" role="switch" aria-checked="true" aria-label="لرزش پایان جلسه"></span>
+            </div>
+            <div class="srow">
+              <span class="sico amber"><svg class="ic"><use href="#i-bell"/></svg></span>
+              <div class="stext"><span class="stitle">یادآور روزانه</span><span class="ssub">هر روز سرِ وقت یادت می‌اندازد</span></div>
+              <span class="sw on" role="switch" aria-checked="true" aria-label="یادآور روزانه"></span>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-timer"/></svg></span>
+              <div class="stext"><span class="stitle">ساعت یادآوری</span></div>
+              <span class="timeval num">۰۸:۰۰</span>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">قفل حواس‌پرتها</div>
+          <div class="sheet">
+            <div class="srow">
+              <span class="sico ok"><svg class="ic"><use href="#i-shield"/></svg></span>
+              <div class="stext"><span class="stitle">سرویس قفل</span><span class="ssub">در جلسه، اپ‌های حواس‌پرست را می‌بندد</span></div>
+              <span class="status"><svg class="ic"><use href="#i-check"/></svg>فعال</span>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-apps"/></svg></span>
+              <div class="stext"><span class="stitle">اپ‌های قفل‌شونده</span><span class="ssub">تلگرام، اینستاگرام، یوتیوب + ۴</span></div>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">داده‌ها و دربارهٔ چای</div>
+          <div class="sheet">
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-share"/></svg></span>
+              <div class="stext"><span class="stitle">گزارش تمرکز</span><span class="ssub">خروجی متنی از همهٔ جلسه‌ها</span></div>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-doc"/></svg></span>
+              <div class="stext"><span class="stitle">قوانین و مقررات</span></div>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+            <div class="srow">
+              <span class="sico"><svg class="ic"><use href="#i-shield"/></svg></span>
+              <div class="stext"><span class="stitle">سیاست حریم خصوصی</span><span class="ssub">هیچ داده‌ای از گوشی بیرون نمی‌رود</span></div>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+            <div class="srow">
+              <span class="sico danger"><svg class="ic"><use href="#i-trash"/></svg></span>
+              <div class="stext"><span class="stitle danger-title">پاک کردن همهٔ داده‌ها</span><span class="ssub">جلسه‌ها و تنظیمات همین گوشی</span></div>
+              <svg class="ic chev"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <p class="t-fine" style="margin-top:12px">چای ۲.۱.۰ · بدون حساب کاربری، بدون اینترنت</p>
+      </div>
+      <nav class="tabbar" aria-label="بخش‌ها">
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-cup"/></svg>چای</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-streak"/></svg>استراک</a>
+        <a class="on" href="javascript:void 0"><svg class="ic"><use href="#i-settings"/></svg>تنظیمات</a>
+        <i class="homebar"></i>
+      </nav>
+    </div></div>
+    <div class="label"><b>۴</b> تنظیمات — بدون حساب، بدون شمارنده</div>
+  </div>
+
+  <!-- ═════════ ۵. پایان جلسه ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen focus-screen" id="s-complete">
+      <div class="sb light"><span class="num">۱۰:۱۲</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="complete-wrap">
+        <div class="complete-card">
+          <div class="seal"><svg class="ic"><use href="#i-cup"/></svg></div>
+          <span class="over">فنجان تمام شد</span>
+          <h2>آفرین، دم کشید!</h2>
+          <p class="done-sub">۳۰ دقیقه تمرکز روی درس خواندن</p>
+
+          <div class="gain">
+            <div class="gain-l">
+              <b>استراکت</b>
+              <div class="g-num num">۱۳ <small>روز پیوسته</small></div>
+            </div>
+            <div class="gain-r"><b>۱۲ بود، ۱۳ شد.</b><br>امروز هم زنجیره‌ات را نگه داشتی.</div>
+          </div>
+
+          <div class="done-stats">
+            <div><b class="num">۳۰ دقیقه</b><span>تمرکز امروز</span></div>
+            <div><b class="num">۱</b><span>جلسهٔ کامل امروز</span></div>
+          </div>
+
+          <button class="btn-soft" type="button">برو به خانه</button>
+          <button class="btn-ghost" type="button">یک فنجان دیگر</button>
+          <p class="complete-fine">فردا هم یک فنجان، همین‌جا منتظرت است.</p>
+        </div>
+      </div>
+    </div></div>
+    <div class="label"><b>۵</b> پایان جلسه — استراک جلو چشم بزرگ می‌شود</div>
+  </div>
+
+  <!-- ═════════ ۶. خانه در تم تاریک ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen dark" id="s-dark">
+      <div class="sb"><span class="num">۲۲:۱۵</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="scroll nav-pad">
+        <div class="top">
+          <div class="brand">
+            <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+              <rect width="36" height="36" rx="11" fill="var(--logo-tile)"/>
+              <g transform="translate(-4.2 -3.7) scale(.372)">
+                <path d="M88.33 42.69 A14 14 0 0 1 88.33 69.31" fill="none" stroke="var(--logo-rim)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="var(--logo-cup)" stroke="var(--logo-rim)" stroke-width="5" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            <div><b>چای</b><small>تمرکز، بی‌هیاهو</small></div>
+          </div>
+          <span class="date">یکشنبه ۲۹ آذر</span>
+        </div>
+
+        <h1 class="display home-title">بنشین، چای‌ات را دم کن.</h1>
+
+        <section class="streak" aria-label="زنجیرهٔ تمرکز">
+          <div class="streak-top">
+            <span class="s-eyebrow">زنجیرهٔ تمرکز</span>
+            <span class="s-best">بهترین: ۲۱ روز</span>
+          </div>
+          <div class="streak-main">
+            <div class="s-num num">۱۲</div>
+            <div class="s-copy">
+              <b>روز پیوسته</b>
+              <p>امروز هنوز دم نکرده‌ای؛<br>یک فنجان تا ۱۳.</p>
+            </div>
+          </div>
+          <div class="tray" id="darkTray"></div>
+        </section>
+
+        <section class="ticket" aria-label="فنجان امروز">
+          <div class="t-head"><h2>فنجان امروز</h2><span>هدف و مدت</span></div>
+          <div class="goals">
+            <button class="goal on" type="button"><svg class="ic"><use href="#i-study"/></svg><span>درس</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-book"/></svg><span>کتاب</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-work"/></svg><span>کار</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-gym"/></svg><span>ورزش</span></button>
+            <button class="goal" type="button"><svg class="ic"><use href="#i-sleep"/></svg><span>خواب</span></button>
+          </div>
+          <div class="seg durations" role="group" aria-label="مدت تمرکز">
+            <button type="button">۱۵</button>
+            <button type="button">۲۵</button>
+            <button type="button" class="on">۳۰</button>
+            <button type="button">۴۵</button>
+            <button type="button">۶۰</button>
+          </div>
+          <div class="perf"></div>
+          <div class="order-line"><b>درس خواندن</b><i class="leader"></i><span>۳۰ دقیقه</span></div>
+          <button class="cta" type="button"><svg class="ic"><use href="#i-cup"/></svg><span>شروع تمرکز</span></button>
+          <p class="t-fine">گوشی را کنار بگذار؛ چای خودش دم می‌کشد.</p>
+        </section>
+
+        <div class="home-foot">
+          <span>امروز <b>۰ دقیقه</b></span><i></i><span>۷ روز اخیر <b>۳ ساعت و ۴۵ دقیقه</b></span>
+        </div>
+      </div>
+      <nav class="tabbar" aria-label="بخش‌ها">
+        <a class="on" href="javascript:void 0"><svg class="ic"><use href="#i-cup"/></svg>چای</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-streak"/></svg>استراک</a>
+        <a href="javascript:void 0"><svg class="ic"><use href="#i-settings"/></svg>تنظیمات</a>
+        <i class="homebar"></i>
+      </nav>
+    </div></div>
+    <div class="label"><b>۶</b> خانه در شب — همان نظام، نفسِ گرم‌تر</div>
+  </div>
+
+  <!-- ═════════ ۷. اسپلش ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen splash-screen" id="s-splash-light">
+      <div class="sb"><span class="num">۹:۴۱</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="splash">
+        <div class="splash-mid">
+          <div class="splash-cup">
+            <span class="halo"></span>
+            <svg class="splash-steam" viewBox="0 0 90 70" aria-hidden="true">
+              <path d="M30 66c-6-8 6-14 0-24s6-15 0-24"/>
+              <path d="M45 66c-6-8 6-14 0-24s6-15 0-24"/>
+              <path d="M60 66c-6-8 6-14 0-24s6-15 0-24"/>
+            </svg>
+            <svg class="logo" viewBox="4 2 98 100" aria-hidden="true">
+              <defs><clipPath id="splashClipL"><path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z"/></clipPath></defs>
+              <path d="M88.33 42.69 A14 14 0 0 1 88.33 69.31" fill="none" stroke="var(--logo-rim)" stroke-width="4.6" stroke-linecap="round"/>
+              <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="var(--logo-cup)"/>
+              <g clip-path="url(#splashClipL)">
+                <rect x="16" y="40.6" width="64" height="56" fill="url(#teaGrad)"/>
+                <rect x="16" y="40.6" width="64" height="1.6" fill="rgba(255,248,236,.5)"/>
+              </g>
+              <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="none" stroke="var(--logo-rim)" stroke-width="4.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="splash-word">چای</div>
+          <div class="splash-tag">تمرکز، بی‌هیاهو</div>
+        </div>
+        <div class="splash-bottom">
+          <div class="splash-loading"><i></i><span>در حال دم کشیدن…</span></div>
+          <div class="splash-track"><b></b></div>
+          <span class="splash-ver">چای ۲.۱.۰</span>
+        </div>
+      </div>
+    </div></div>
+    <div class="label"><b>۷</b> اسپلش — همان ماگ، کاغذ و چایِ تازه</div>
+  </div>
+
+  <!-- ═════════ ۸. اسپلش در تم تاریک ═════════ -->
+  <div class="unit">
+    <div class="phone"><div class="screen dark splash-screen" id="s-splash-dark">
+      <div class="sb"><span class="num">۲۲:۱۵</span><span class="sig"><i></i><i></i><i></i><b></b></span></div>
+      <div class="splash">
+        <div class="splash-mid">
+          <div class="splash-cup">
+            <span class="halo"></span>
+            <svg class="splash-steam" viewBox="0 0 90 70" aria-hidden="true">
+              <path d="M30 66c-6-8 6-14 0-24s6-15 0-24"/>
+              <path d="M45 66c-6-8 6-14 0-24s6-15 0-24"/>
+              <path d="M60 66c-6-8 6-14 0-24s6-15 0-24"/>
+            </svg>
+            <svg class="logo" viewBox="4 2 98 100" aria-hidden="true">
+              <defs><clipPath id="splashClipD"><path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z"/></clipPath></defs>
+              <path d="M88.33 42.69 A14 14 0 0 1 88.33 69.31" fill="none" stroke="var(--logo-rim)" stroke-width="4.6" stroke-linecap="round"/>
+              <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="var(--logo-cup)"/>
+              <g clip-path="url(#splashClipD)">
+                <rect x="16" y="40.6" width="64" height="56" fill="url(#teaGradDark)"/>
+                <rect x="16" y="40.6" width="64" height="1.6" fill="rgba(255,248,236,.35)"/>
+              </g>
+              <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="none" stroke="var(--logo-rim)" stroke-width="4.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="splash-word">چای</div>
+          <div class="splash-tag">تمرکز، بی‌هیاهو</div>
+        </div>
+        <div class="splash-bottom">
+          <div class="splash-loading"><i></i><span>در حال دم کشیدن…</span></div>
+          <div class="splash-track"><b></b></div>
+          <span class="splash-ver">چای ۲.۱.۰</span>
+        </div>
+      </div>
+    </div></div>
+    <div class="label"><b>۸</b> اسپلش در شب — همان آرامش، کم‌نورتر</div>
+  </div>
+
+  <!-- ═════════ یادداشت لوگو و اسپلش ═════════ -->
+  <div class="unit">
+    <div class="side-card">
+      <span class="kicker"><i></i> دست‌نخورده</span>
+      <h3>لوگو و آیکون اپ همان قبلی می‌مانند</h3>
+      <p>ماگ کرم با خط چای، همان نشان «چای» است؛ در هدر خانه و صفحهٔ «درباره» استفاده می‌شود. آیکون لانچر هم بدون تغییر می‌ماند (سبز چای + ماگ سفید).</p>
+      <div class="mini">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#E8DECB"/>
+          <g transform="translate(-4.2 -3.7) scale(.372)">
+            <path d="M88.33 42.69 A14 14 0 0 1 88.33 69.31" fill="none" stroke="#8B5E3C" stroke-width="5" stroke-linecap="round"/>
+            <path d="M20 24 L74 24 L67.52 88 Q47 93 26.48 88 Z" fill="#FBF5E8" stroke="#8B5E3C" stroke-width="5" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        <div><b>لوگوی چای</b><span>همان ماگ قبلی، در کاشی گرمِ کاغذی</span></div>
+      </div>
+      <div class="mini">
+        <svg viewBox="0 0 108 108" aria-hidden="true">
+          <rect width="108" height="108" rx="26" fill="#0F766E"/>
+          <circle cx="54" cy="52" r="32" fill="#14B8A6"/>
+          <path d="M38 42 L68 42 L63 74 Q54 78 43 74 Z" fill="#F5EFDF"/>
+          <path d="M40 54 L66 54 L62 73 Q54 76 45 73 Z" fill="#8B5E3C"/>
+          <path d="M68 47 Q77 47 75 56 Q73 63 66 61 L65 57 Q70 58 71 52 Q72 49 67 50 Z" fill="#F5EFDF"/>
+        </svg>
+        <div><b>آیکون اپ</b><span>بدون هیچ تغییری در کد و منابع لانچر</span></div>
+      </div>
+      <p><b>اسپلش از نو:</b> بدون حلقهٔ نقطه‌ای و متن قدیمی. ماگ لوگو وسط کاغذ است، چای تا نزدیک لبه بالا می‌آید، بخار آرام بلند می‌شود و زیرش اسم «چای»، شعار و خط کوتاه «در حال دم کشیدن…» دیده می‌شود؛ بعد نرم محو می‌شود.</p>
+    </div>
+    <div class="label"><b>۹</b> یادداشت — لوگو، آیکون و اسپلش</div>
+  </div>
+
+</main>
+
+<footer class="board-foot">
+  <div class="foot-card">
+    <span class="tag">برای تأیید شما</span>
+    <h3>در این نسخه چه چیزی عوض می‌شود؟</h3>
+    <ul>
+      <li><b>حذف کامل</b> لیگ، جدول، دوئل، چالش روزانه، ثبت‌نام، کد بازیابی و شمارندهٔ «نفرات آنلاین».</li>
+      <li><b>سه تب</b> می‌ماند: چای، استراک، تنظیمات. نوار پایین دیگر کپسول شناور نیست؛ ساده و چسبیده به کاغذ است.</li>
+      <li><b>استراک</b> از پنل سبزِ بالای خانه تا پایان جلسه و دفتر آمار، شخصیت اصلی رابط است.</li>
+      <li><b>زبان بصری تازه:</b> کاغذ کرم، جوهر کاجی، چایِ کشیده‌شده. خبری از گرادیان‌های سبز و کارت‌های تزئینی قبلی نیست.</li>
+      <li>هر عدد و نمودار از دادهٔ واقعی گوشی می‌آید؛ هیچ عدد یا کاربر ساختگی وجود ندارد. اپ <b>بدون اینترنت</b> هم کامل کار می‌کند.</li>
+      <li><b>لوگو و آیکون اپ</b> دقیقاً همان قبلی می‌مانند؛ <b>اسپلش</b> با همین زبان تازه از نو ساخته می‌شود: ماگِ لوگو، چایِ در حال پر شدن، بخار و یک خط کوتاه.</li>
+    </ul>
+  </div>
+  <div class="foot-card">
+    <span class="tag">جزئیات برای اجرا</span>
+    <p>پس از تأیید، کل رابط با Compose بازنویسی می‌شود؛ همین پالت و فونت وزیرمتن در تم روشن و تاریک، انیمیشن‌های آرام (دم کشیدن چای، پر شدن لیوان‌ها)، حذف کدهای حساب/شبکه از پروژه، سبک‌سازی مجوزها و حذف دسترسی اینترنت. نسخهٔ بعدی: <b>۲.۱.۰ (کد ۱۰)</b>. یک اسکیل پروژه‌ای هم برای زبان طراحی چای اضافه می‌شود تا تغییرات بعدی یکدست بمانند.</p>
+  </div>
+</footer>
+
+<script>
+/* ───────── ساخت لیوان‌های استکان با SVG ───────── */
+const GLASS = "M4.8 4.6 C5.4 8.2 9.4 11 10.2 17 C10.9 22.5 9.2 28.5 7.2 34.2 Q14 36.8 20.8 34.2 C18.8 28.5 17.1 22.5 17.8 17 C18.6 11 22.6 8.2 23.2 4.6 Z";
+let gid = 0;
+function glassSvg(fill, opts = {}) {
+  const id = "glassClip" + (++gid);
+  const filled = fill > 0;
+  const top = 36 - (fill / 100) * 30.5;
+  const line = opts.line || (filled ? "rgba(247,240,224,.82)" : "rgba(247,240,224,.34)");
+  const dash = filled ? "" : 'stroke-dasharray="2.4 2.6"';
+  const grad = "url(#teaGrad)";
+  return `<svg class="glass-svg" viewBox="0 0 28 40" aria-hidden="true">
+    <defs><clipPath id="${id}"><path d="${GLASS}"/></clipPath></defs>
+    <path d="${GLASS}" fill="${filled ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.025)"}"/>
+    ${filled ? `<rect x="0" y="${top.toFixed(1)}" width="28" height="${(40 - top).toFixed(1)}" fill="${grad}" clip-path="url(#${id})"/>
+      <path d="M7.6 9.5 C8.4 13 10.6 15.8 11.2 19" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.1" stroke-linecap="round" clip-path="url(#${id})"/>` : ""}
+    <path d="${GLASS}" fill="none" stroke="${line}" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" ${dash}/>
+    <ellipse cx="14" cy="4.7" rx="9.1" ry="1.5" fill="none" stroke="${line}" stroke-width="1.25" ${dash}/>
+  </svg>`;
+}
+
+/* سینی استراک: ۶ روز گذشته پر، امروز خالی و منتظر */
+const DAY_FILLS = [62, 95, 78, 55, 88, 70, 0];
+const DAY_LABELS = ["د", "س", "چ", "پ", "ج", "ش", "امروز"];
+function buildTray(el) {
+  if (!el) return;
+  el.innerHTML = DAY_FILLS.map((f, i) => {
+    const today = i === DAY_FILLS.length - 1;
+    return `<div class="day ${today ? "today" : "done"}">
+      <span class="g">${glassSvg(f, { line: today ? "var(--streak-amber)" : undefined })}</span>
+      <em>${DAY_LABELS[i]}</em>
+    </div>`;
+  }).join("");
+}
+buildTray(document.getElementById("homeTray"));
+buildTray(document.getElementById("darkTray"));
+
+/* لیوان بزرگ صفحهٔ جلسه */
+document.querySelectorAll(".cup-stage").forEach(el => {
+  const fill = Number(el.dataset.fill || 50);
+  el.innerHTML = `<svg class="steam" viewBox="0 0 90 70" aria-hidden="true">
+      <path d="M30 66c-7-10 7-16 0-27s7-17 0-27"/>
+      <path d="M47 66c-7-10 7-16 0-27s7-17 0-27"/>
+      <path d="M64 66c-7-10 7-16 0-27s7-17 0-27"/>
+    </svg>` + glassSvg(fill, { line: "rgba(247,240,224,.9)" });
+});
+
+/* نقشهٔ حرارتی ۵ هفته — ۳۵ خانه، امروز آخرین خانه است */
+const HEAT = [
+  1,0,2,1,0,1,2,
+  0,1,1,0,2,1,0,
+  1,2,0,1,1,2,1,
+  0,3,2,1,2,3,2,
+  3,2,4,3,2,3,0
+];
+const heatEl = document.getElementById("heat");
+if (heatEl) {
+  heatEl.innerHTML = HEAT.map((l, i) => {
+    const today = i === HEAT.length - 1;
+    return `<i data-l="${l}" class="${today ? "today" : ""}" title="${today ? "امروز" : ""}"></i>`;
+  }).join("");
+}
+
+/* نمودار ۷ روز اخیر — دقیقه‌ها */
+const WEEK = [30, 45, 40, 20, 50, 40, 0];
+const WEEK_LABELS = ["د", "س", "چ", "پ", "ج", "ش", "امروز"];
+const chartEl = document.getElementById("chart7");
+if (chartEl) {
+  const max = Math.max(...WEEK);
+  chartEl.innerHTML = WEEK.map((m, i) => {
+    const today = i === WEEK.length - 1;
+    const h = today ? 9 : Math.max(8, Math.round((m / max) * 76));
+    return `<div class="col ${today ? "today" : ""}">
+      <i class="bar" style="height:${h}px"></i>
+      <em>${WEEK_LABELS[i]}</em>
+    </div>`;
+  }).join("");
+}
+</script>
+</body>
+</html>

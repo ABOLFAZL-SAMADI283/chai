@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- شبکه: ثبت‌نام، شمارندهٔ فعال‌ها، لیگ و همگام‌سازی (بدون این، همهٔ بخش‌های سروری روی گوشی بلاک می‌شوند!) -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- پایش وضعیت اتصال برای بنر «وصل نیستی» -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
+    <!-- چای کاملاً آفلاین است: هیچ مجوز اینترنتی ندارد. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- دیدن اپ‌های نصب‌شده برای صفحهٔ «اپ‌های قفل‌شونده» (بدون مجوز حساس) -->
@@ -18,9 +13,6 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-
-    <!-- TODO(ads): مجوز AD_ID برای تپسل — بعد از فعال‌شدن تبلیغ اضافه می‌شود
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" /> -->
 
     <application
         android:allowBackup="true"
@@ -51,6 +43,15 @@
             android:launchMode="singleInstance"
             android:noHistory="true"
             android:taskAffinity=".block" />
+
+        <!-- آلارم پایان جلسه (AlarmManager.setAlarmClock) -->
+        <receiver
+            android:name=".SessionAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ir.chai.focus.SESSION_END" />
+            </intent-filter>
+        </receiver>
 
         <!-- یادآور روزانه (AlarmManager) -->
         <receiver

@@ -1,20 +1,22 @@
 package ir.chai.focus
 
 import android.content.Context
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,60 +25,92 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import ir.chai.focus.ui.Chai
+import ir.chai.focus.ui.GlassCup
+import ir.chai.focus.ui.LineIcon
+import ir.chai.focus.ui.chaiPress
+import ir.chai.focus.ui.faNum
+import ir.chai.focus.ui.goalIconRes
 import kotlinx.coroutines.delay
 
 /** جلسهٔ فعال */
 data class ActiveSession(
     val goal: Goal,
     val totalSec: Int,
-    val startedAt: Long = System.currentTimeMillis()
+    val startedAtWall: Long = System.currentTimeMillis(),
+    val deadlineElapsed: Long = SystemClock.elapsedRealtime() + totalSec * 1000L,
+    val pausedRemainingSec: Int = -1,
+    val streakBefore: Int = 0,
+    /** جلسه‌ای که پیش از باز شدن دوبارهٔ اپ تمام شده؛ آلارمش را گیرندهٔ پس‌زمینه زده است */
+    val expiredBeforeOpen: Boolean = false
 )
 
-/**
- * نام نمایشی اپ‌هایی که در این جلسه قفل می‌شوند (پیش‌فرض + انتخابیِ کاربر).
- */
+/** ساخت جلسهٔ فعال از نسخهٔ ذخیره‌شده در Prefs (بازیابی بعد از بستن اپ) */
+fun SavedSession.toActiveSession(nowWall: Long = System.currentTimeMillis(), nowElapsed: Long = SystemClock.elapsedRealtime()): ActiveSession {
+    val g = Goal.byId(goalId)
+    return if (pausedRemainingSec >= 0) {
+        ActiveSession(
+            goal = g,
+            totalSec = totalSec,
+            startedAtWall = startedAt,
+            deadlineElapsed = 0L,
+            pausedRemainingSec = pausedRemainingSec.coerceIn(0, totalSec),
+            streakBefore = streakBefore
+        )
+    } else {
+        val elapsed = ((nowWall - startedAt) / 1000L).coerceAtLeast(0L)
+        val rem = (totalSec - elapsed).coerceIn(0L, totalSec.toLong()).toInt()
+        ActiveSession(
+            goal = g,
+            totalSec = totalSec,
+            startedAtWall = startedAt,
+            deadlineElapsed = nowElapsed + rem * 1000L,
+            pausedRemainingSec = -1,
+            streakBefore = streakBefore,
+            expiredBeforeOpen = rem <= 0
+        )
+    }
+}
+
+/** نام نمایشی اپ‌هایی که در این جلسه قفل می‌شوند (پیش‌فرض + انتخابیِ کاربر) */
 fun blockedAppLabels(ctx: Context, packages: Collection<String>): List<String> {
     val pm = ctx.packageManager
     return packages.mapNotNull { pkg ->
@@ -86,550 +120,700 @@ fun blockedAppLabels(ctx: Context, packages: Collection<String>): List<String> {
     }.filter { it.isNotBlank() }.distinct()
 }
 
+/**
+ * صفحهٔ جلسهٔ فعال — تایمر دقیق بر پایهٔ ساعت یکنواخت سیستم (نه delay تکی)،
+ * آلارم واقعی پایان جلسه (AlarmManager + AlarmPlayer)، بازیابی بعد از بستن اپ،
+ * قفل اپ‌های حواس‌پرزنت و کارت پایان با آمار واقعی.
+ */
 @Composable
-fun SessionScreen(session: ActiveSession, onExit: (completed: Boolean, elapsedSec: Int) -> Unit) {
-    var remaining by remember { mutableIntStateOf(session.totalSec) }
-    var askCancel by remember { mutableStateOf(false) }
-    var blockerLive by remember { mutableStateOf(FocusBlockerService.isConnected()) }
+fun SessionScreen(
+    session: ActiveSession,
+    sessions: List<FocusSession>,
+    onRecord: (completed: Boolean, elapsedSec: Int, endedAt: Long) -> List<FocusSession>,
+    onExit: () -> Unit,
+    onAgain: (Goal, Int) -> Unit
+) {
+    val ctx = LocalContext.current
+    val startedPaused = session.pausedRemainingSec >= 0
+    var paused by remember { mutableStateOf(startedPaused) }
     var finished by remember { mutableStateOf(false) }
-    var paused by remember { mutableStateOf(false) }
-    val elapsed = session.totalSec - remaining
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var askCancel by remember { mutableStateOf(false) }
+    var recorded by remember { mutableStateOf<List<FocusSession>?>(null) }
+    var remaining by remember {
+        mutableIntStateOf(
+            if (startedPaused) session.pausedRemainingSec.coerceIn(0, session.totalSec)
+            else (((session.deadlineElapsed - SystemClock.elapsedRealtime()) + 999L) / 1000L)
+                .coerceIn(0L, session.totalSec.toLong()).toInt()
+        )
+    }
+    var deadline by remember { mutableLongStateOf(session.deadlineElapsed) }
+    var blockerLive by remember { mutableStateOf(FocusBlockerService.isConnected()) }
+    // آخرین فهرست جلسه‌ها پیش از ثبت جلسهٔ جاری — برای متن صادقانهٔ «N بود، M شد»
+    val latestSessions by rememberUpdatedState(sessions)
+    var prevStreakAtFinish by remember { mutableIntStateOf(session.streakBefore) }
 
-    val progress by animateFloatAsState(
-        targetValue = if (session.totalSec > 0) elapsed.toFloat() / session.totalSec else 0f,
-        animationSpec = tween(500, easing = FastOutSlowInEasing),
-        label = "progress"
-    )
+    val elapsed = (session.totalSec - remaining).coerceIn(0, session.totalSec)
+    val progress = if (session.totalSec > 0) elapsed.toFloat() / session.totalSec else 0f
 
-    // قفل اپ‌ها
     val blockedPkgs = remember(session.goal.id) { session.goal.packages + Prefs.extraBlocked(ctx) }
     val blockedNames = remember(blockedPkgs) { blockedAppLabels(ctx, blockedPkgs) }
     val lockText = when {
-        blockedNames.isEmpty() -> "اپ‌های حواس‌پرت‌کن قفل شدند"
+        blockedNames.isEmpty() -> "اپ‌های حواس‌پرست قفل شدند"
         blockedNames.size <= 3 -> blockedNames.joinToString("، ") + " قفل شدند"
-        else -> blockedNames.take(2).joinToString("، ") + " و ${blockedNames.size - 2} اپ دیگر قفل شدند"
+        else -> blockedNames.take(2).joinToString("، ") + " و ${faNum(blockedNames.size - 2)} اپ دیگر قفل شدند"
     }
 
+    // نوار وضعیت روشن روی پس‌زمینهٔ تیرهٔ جلسه
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        window.statusBarColor = android.graphics.Color.parseColor("#0F2E28")
+        window.navigationBarColor = android.graphics.Color.parseColor("#0A1E1B")
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+    }
+
+    // قفل اپ‌ها + زمان‌بندی آلارم پایان
     LaunchedEffect(Unit) {
         FocusBlockerService.sessionActive = true
         FocusBlockerService.blockedPackages = blockedPkgs.toSet()
         FocusBlockerService.goalLabel = session.goal.label
-    }
-
-    // شمارش معکوس — با مکث متوقف می‌شود
-    LaunchedEffect(remaining, paused) {
-        if (paused) return@LaunchedEffect
-        if (remaining <= 0) {
-            FocusBlockerService.sessionActive = false
-            Prefs.setLastSessionSec(ctx, elapsed)
-            Feedback.sessionFinished(ctx)      // صدا + لرزش + اعلان (طبق تنظیمات)
-            finished = true
-            delay(60)
-            return@LaunchedEffect
-        }
+        FocusBlockerService.totalSec = session.totalSec
         FocusBlockerService.remainingSec = remaining
-        blockerLive = FocusBlockerService.isConnected()
-        delay(1000)
-        remaining -= 1
-    }
-
-    fun cancel() {
-        FocusBlockerService.sessionActive = false
-        onExit(false, elapsed)
-    }
-
-    // پس‌زمینهٔ غوطه‌ور و آرام — مستقل از تم، همیشه تیرهٔ چای
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF12756C), Color(0xFF0A3E3A), Color(0xFF071F1D))
-                )
+        if (!paused && remaining > 0) {
+            SessionAlarm.schedule(
+                ctx,
+                System.currentTimeMillis() + remaining * 1000L,
+                session.goal.label,
+                session.totalSec,
+                elapsed
             )
-    ) {
+        }
+        blockerLive = FocusBlockerService.isConnected()
+    }
+
+    // آزادسازی هنگام خروج از صفحه (هر مسیری)
+    DisposableEffect(Unit) {
+        onDispose {
+            FocusBlockerService.sessionActive = false
+            Feedback.stopAlarm()
+        }
+    }
+
+    fun clearBlockerAndAlarm() {
+        FocusBlockerService.sessionActive = false
+        FocusBlockerService.remainingSec = 0
+        Prefs.setActiveSession(ctx, null)
+        SessionAlarm.cancel(ctx)
+    }
+
+    fun complete() {
+        if (finished) return
+        val now = System.currentTimeMillis()
+        prevStreakAtFinish = Stats.streakDays(latestSessions)
+        remaining = 0
+        finished = true
+        clearBlockerAndAlarm()
+        // اگر جلسه در پس‌زمینه تمام شده، گیرندهٔ آلارم پیش‌تر زنگ زده؛ دوباره پخش نمی‌کنیم
+        if (!session.expiredBeforeOpen) {
+            Feedback.sessionFinished(ctx, session.totalSec, session.totalSec, session.goal.label)
+        }
+        recorded = onRecord(true, session.totalSec, now)
+    }
+
+    fun cancelSession() {
+        val now = System.currentTimeMillis()
+        clearBlockerAndAlarm()
+        Feedback.stopAlarm()
+        onRecord(false, elapsed, now)
+        onExit()
+    }
+
+    // تایمر دقیق: باقی‌مانده همیشه از فاصلهٔ ساعت یکنواخت تا مهلت حساب می‌شود
+    LaunchedEffect(paused, finished) {
+        if (paused || finished) return@LaunchedEffect
+        while (!finished) {
+            val now = SystemClock.elapsedRealtime()
+            val rem = (((deadline - now) + 999L) / 1000L).coerceIn(0L, session.totalSec.toLong()).toInt()
+            remaining = rem
+            FocusBlockerService.remainingSec = rem
+            blockerLive = FocusBlockerService.isConnected()
+            if (rem <= 0) {
+                complete()
+                break
+            }
+            delay(250)
+        }
+    }
+
+    fun togglePause() {
+        if (finished) return
+        if (!paused) {
+            val now = SystemClock.elapsedRealtime()
+            val rem = (((deadline - now) + 999L) / 1000L).coerceIn(0L, session.totalSec.toLong()).toInt()
+            remaining = rem
+            paused = true
+            deadline = 0L
+            Prefs.setActiveSession(ctx, SavedSession(session.goal.id, session.totalSec, session.startedAtWall, rem, session.streakBefore))
+            SessionAlarm.cancel(ctx)
+            FocusBlockerService.remainingSec = rem
+        } else {
+            val rem = remaining.coerceAtLeast(0)
+            paused = false
+            deadline = SystemClock.elapsedRealtime() + rem * 1000L
+            // زمان شروعِ ذخیره‌شده را جوری جابه‌جا می‌کنیم که زمان مکث در محاسبهٔ بازیابی نیاید
+            val virtualStart = System.currentTimeMillis() - (session.totalSec - rem) * 1000L
+            Prefs.setActiveSession(ctx, SavedSession(session.goal.id, session.totalSec, virtualStart, -1, session.streakBefore))
+            SessionAlarm.schedule(
+                ctx,
+                System.currentTimeMillis() + rem * 1000L,
+                session.goal.label,
+                session.totalSec,
+                session.totalSec - rem
+            )
+        }
+    }
+
+    BackHandler(enabled = true) {
+        if (finished) {
+            Feedback.stopAlarm()
+            onExit()
+        } else {
+            askCancel = true
+        }
+    }
+
+    val livePulse = rememberInfiniteTransition(label = "liveDot")
+    val dotAlpha by livePulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "dotAlpha"
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // ── پس‌زمینهٔ کاجی با هالهٔ گرم بالا ──
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF1A463D), Color(0xFF102E29), Color(0xFF0A1E1B))
+                    )
+                )
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0x3DE0A63C), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.06f),
+                        radius = size.width * 0.95f
+                    ),
+                    radius = size.width * 0.95f,
+                    center = Offset(size.width * 0.5f, size.height * 0.06f)
+                )
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 22.dp, vertical = 18.dp),
+                .padding(horizontal = 22.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ── هدر: هدف + وضعیت ──
+            // ── ردیف بالا: هدف + وضعیت زنده ──
             Row(
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    Modifier
+                    modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .background(Color.White.copy(alpha = 0.075f))
+                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(goalRes(session.goal)),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                    LineIcon(res = goalIconRes(session.goal), tint = Color(0xFFF0B25A), size = 16.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = session.goal.label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFF3ECDD)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (paused) Color(0xFFB4CCC4).copy(alpha = 0.7f) else Color(0xFFF0B25A).copy(alpha = dotAlpha))
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        session.goal.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFD9F3EE)
+                        text = if (paused) "مکث" else "در حال دم کشیدن",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 15.sp),
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFB4CCC4)
                     )
                 }
-                Text(
-                    if (paused) "⏸ مکث" else "☕ در حال دم کشیدن",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF9FD8D1)
-                )
             }
 
             Spacer(Modifier.weight(1f))
 
-            // ── لیوان + تایمر ──
-            TeaCup(
-                progress = progress,
-                remainingSec = remaining,
-                modifier = Modifier.size(252.dp)
-            )
-
-            Spacer(Modifier.height(12.dp))
+            // ── تایمر ──
             Text(
-                "${TimeFmt.humanHours(elapsed)} گذشته · ${faDigits("${(progress * 100).toInt()}")}٪",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF9FD8D1)
+                text = TimeFmt.mmSs(remaining),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 56.sp,
+                    lineHeight = 66.sp,
+                    letterSpacing = 1.sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFF7F0E0)
             )
-
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "از ${faNum(session.totalSec / 60)} دقیقه · ${faNum((progress * 100).toInt().coerceIn(0, 100))}٪ گذشته",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 16.sp),
+                color = Color(0xFFB4CCC4)
+            )
             Spacer(Modifier.height(10.dp))
-            // نوار پیشرفت باریک
+
+            // ── صحنهٔ استکان با بخار ──
             Box(
-                modifier = Modifier
-                    .width(200.dp)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
+                modifier = Modifier.size(width = 150.dp, height = 186.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                Box(
+                SessionSteam(
                     modifier = Modifier
-                        .fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF5EEAD4), Color(0xFF2DD4BF))
-                            )
-                        )
+                        .align(Alignment.TopCenter)
+                        .size(width = 108.dp, height = 84.dp)
+                        .padding(top = 4.dp)
+                )
+                GlassCup(
+                    fillPercent = (progress * 100f).coerceIn(0f, 100f),
+                    modifier = Modifier
+                        .size(width = 114.dp, height = 160.dp)
                 )
             }
 
             Spacer(Modifier.height(14.dp))
-            // ── وضعیت واقعی سرویس قفل ──
+
+            // ── چیپ قفل (یا هشدار واقعی) ──
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .background(Color(0x6B081613))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(R.drawable.ic_chai_lock),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp)
+                LineIcon(
+                    res = R.drawable.ic_ln_lock,
+                    tint = if (blockerLive) Color(0xFFF0B25A) else Color(0xFFF5A398),
+                    size = 14.dp
                 )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    if (blockerLive) lockText
-                    else "⚠️ سرویس قفل فعال نیست — Accessibility را روشن کن",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (blockerLive) Color(0xFFBFEDE7) else Color(0xFFFFB4B4)
+                    text = if (blockerLive) lockText else "سرویس قفل فعال نیست — برای قفل اپ‌ها دسترسی را روشن کن",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 15.sp, textAlign = TextAlign.Center),
+                    fontWeight = FontWeight.Medium,
+                    color = if (blockerLive) Color(0xFFBFD4CD) else Color(0xFFF5A398)
                 )
             }
 
             Spacer(Modifier.weight(1f))
 
-            // ── کنترل‌ها: مکث + پایان ──
+            // ── کنترل‌ها: مکث/ادامه + پایان ──
             Row(
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(34.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                Box(
-                    Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .clickable { paused = !paused },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                        contentDescription = if (paused) "ادامه" else "مکث",
-                        tint = Color(0xFFEAFEFB),
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                Box(
-                    Modifier
-                        .size(66.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFFDE5252).copy(alpha = 0.20f))
-                        .clickable { askCancel = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Stop,
-                        contentDescription = "پایان جلسه",
-                        tint = Color(0xFFFF9E9E),
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
+                ControlButton(
+                    icon = if (paused) R.drawable.ic_ln_play else R.drawable.ic_ln_pause,
+                    label = if (paused) "ادامه" else "مکث",
+                    primary = true,
+                    onClick = { togglePause() }
+                )
+                ControlButton(
+                    icon = R.drawable.ic_ln_stop,
+                    label = "پایان",
+                    primary = false,
+                    onClick = { askCancel = true }
+                )
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                if (paused) "مکث زدی — هر وقت آماده بودی ادامه بده"
-                else "گوشی رو رها کن — چای داره دم می‌کشه ☕",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF7FBDB6),
-                textAlign = TextAlign.Center
+                text = "گوشی را رها کن؛ چای خودش دم می‌کشد.",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 15.sp, textAlign = TextAlign.Center),
+                color = Color(0xFF8FAEA5)
             )
+            Spacer(Modifier.height(4.dp))
         }
 
-        // ── پایان جلسه ──
+        // ── کارت پایان جلسه ──
         AnimatedVisibility(
             visible = finished,
-            enter = fadeIn(tween(420)) + scaleIn(tween(520), initialScale = 0.86f)
+            enter = fadeIn(tween(360)) + scaleIn(tween(460), initialScale = 0.9f),
+            modifier = Modifier.fillMaxSize()
         ) {
-            SessionCompleteCard(
-                goal = session.goal,
-                elapsedSec = elapsed,
-                plannedSec = session.totalSec,
-                onDone = { onExit(true, elapsed) }
-            )
+            val done = recorded
+            if (done != null) {
+                SessionCompleteCard(
+                    goal = session.goal,
+                    elapsedSec = session.totalSec,
+                    plannedSec = session.totalSec,
+                    prevStreak = prevStreakAtFinish,
+                    recorded = done,
+                    onDone = {
+                        Feedback.stopAlarm()
+                        onExit()
+                    },
+                    onAgain = {
+                        Feedback.stopAlarm()
+                        onAgain(session.goal, (session.totalSec / 60).coerceAtLeast(1))
+                    }
+                )
+            }
         }
     }
 
     if (askCancel) {
         AlertDialog(
             onDismissRequest = { askCancel = false },
-            title = { Text("لغو جلسه؟", color = Chai.Text) },
+            containerColor = Chai.Surface,
+            title = {
+                Text(
+                    text = "جلسه را لغو کنی؟",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Chai.Ink
+                )
+            },
             text = {
                 Text(
-                    "استریک این روز می‌شکند و جلسه نیمه‌کاره ثبت می‌شود.",
-                    color = Chai.Text
+                    text = "جلسه نیمه‌کاره ثبت می‌شود و استراک امروز به‌عنوان روز کامل حساب نمی‌شود.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Chai.Ink2
                 )
             },
             confirmButton = {
-                TextButton(onClick = { askCancel = false; cancel() }) {
-                    Text("بله، لغو کن", color = Chai.Danger)
+                TextButton(onClick = { askCancel = false; cancelSession() }) {
+                    Text("بله، لغو کن", color = Chai.Danger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { askCancel = false }) { Text("ادامهٔ تمرکز") }
-            },
-            containerColor = Chai.Surface
+                TextButton(onClick = { askCancel = false }) {
+                    Text("ادامهٔ تمرکز", color = Chai.AmberStrong, fontWeight = FontWeight.Bold)
+                }
+            }
         )
     }
 }
 
+@Composable
+private fun ControlButton(
+    icon: Int,
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .chaiPress(interaction)
+                .size(58.dp)
+                .clip(CircleShape)
+                .background(if (primary) Color(0xFFF7F0E0) else Color(0x1AF08A7E))
+                .then(
+                    if (primary) Modifier
+                    else Modifier.border(1.dp, Color(0x4DF08A7E), CircleShape)
+                )
+                .clickable(interactionSource = interaction, indication = null) { onClick() },
+            contentAlignment = Alignment.Center
+        ) {
+            LineIcon(
+                res = icon,
+                tint = if (primary) Color(0xFF173F38) else Color(0xFFF5A398),
+                size = 24.dp,
+                description = label
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
+            fontWeight = FontWeight.Medium,
+            color = if (primary) Color(0xFFF3ECDD) else Color(0xFFF5A398)
+        )
+    }
+}
+
+/** سه رشته بخار آرام بالای استکان */
+@Composable
+private fun SessionSteam(modifier: Modifier = Modifier) {
+    val tr = rememberInfiniteTransition(label = "sessionSteam")
+    val phase by tr.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sessionSteamPhase"
+    )
+    Canvas(modifier = modifier) {
+        val sx = size.width / 90f
+        val sy = size.height / 70f
+        withTransform({ scale(sx, sy, pivot = Offset.Zero) }) {
+            for (i in 0..2) {
+                val baseX = 30f + i * 17f
+                val local = ((phase + i * 0.18f) % 1f)
+                val rise = local * 7f
+                val alpha = (0.22f + 0.7f * kotlin.math.sin(local * Math.PI).toFloat()).coerceIn(0f, 1f)
+                val p = Path().apply {
+                    moveTo(baseX, 66f)
+                    cubicTo(baseX - 7f, 56f, baseX + 7f, 50f, baseX, 39f)
+                    cubicTo(baseX - 7f, 28f, baseX + 7f, 22f, baseX, 12f)
+                }
+                withTransform({ translate(0f, -rise) }) {
+                    drawPath(
+                        path = p,
+                        color = Color(0xFFF7F0E0).copy(alpha = alpha),
+                        style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+            }
+        }
+    }
+}
+
 /**
- * کارت پایان جلسه — «آفرین!» با خلاصهٔ تمرکز.
+ * کارت پایان جلسه — «فنجان تمام شد» با استراکِ واقعی بعد از ثبت جلسه.
  */
 @Composable
 private fun SessionCompleteCard(
     goal: Goal,
     elapsedSec: Int,
     plannedSec: Int,
-    onDone: () -> Unit
+    prevStreak: Int,
+    recorded: List<FocusSession>,
+    onDone: () -> Unit,
+    onAgain: () -> Unit
 ) {
-    val bubbles = rememberInfiniteTransition(label = "bubbles")
-    val t by bubbles.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "bubblePhase"
-    )
-    val scale by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 200f),
-        label = "doneScale"
-    )
+    val newStreak = remember(recorded) { Stats.streakDays(recorded) }
+    val todaySec = remember(recorded) { Stats.todaySeconds(recorded) }
+    val todayCount = remember(recorded) { Stats.todayCompletedCount(recorded) }
+    val minutes = elapsedSec / 60
+    val todayFocus = if (todaySec >= 3600) TimeFmt.humanHours(todaySec) else "${faNum(todaySec / 60)} دقیقه"
+    val tileBg = if (Chai.isDark) Chai.Surface2 else Color(0xFFF1E9DB)
+    val shape = RoundedCornerShape(26.dp)
+    // لمس‌ها روی پردهٔ پشت کارت بلعیده شوند تا دکمه‌های مکث/پایانِ زیر آن فعال نشوند
+    val scrimInteraction = remember { MutableInteractionSource() }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Chai.Bg.copy(alpha = 0.97f)),
+            .background(Color(0xE60A1E1B))
+            .clickable(interactionSource = scrimInteraction, indication = null) {}
+            .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center
     ) {
-        // حباب‌های تزئینی
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            repeat(14) { i ->
-                val seed = (i * 37 % 100) / 100f
-                val x = size.width * ((seed * 1.7f) % 1f)
-                val y = size.height * (1f - ((t + seed) % 1f))
-                val r = 4f + (i % 4) * 3f
-                drawCircle(
-                    color = Chai.Primary.copy(alpha = 0.14f),
-                    radius = r,
-                    center = Offset(x, y)
-                )
-            }
-        }
-
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(28.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Chai.Surface)
+                .padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // مهر کاجی با فنجان زعفرانی
             Box(
-                Modifier
-                    .size(92.dp)
+                modifier = Modifier
+                    .size(52.dp)
                     .clip(CircleShape)
-                    .background(Chai.Soft),
+                    .background(Chai.SelectBg),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(R.drawable.ic_chai_cup),
-                    contentDescription = null,
-                    modifier = Modifier.size(58.dp).scale(scale)
-                )
+                LineIcon(res = R.drawable.ic_ln_cup, tint = Color(0xFFF0B25A), size = 26.dp)
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
-                "آفرین! چای تموم شد ☕",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = Chai.Teal,
+                text = "فنجان تمام شد",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 15.sp),
+                fontWeight = FontWeight.Medium,
+                color = Chai.Ink2
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "آفرین، دم کشید!",
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 32.sp),
+                fontWeight = FontWeight.Bold,
+                color = Chai.Ink
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "${faNum(minutes)} دقیقه تمرکز روی ${goal.label}",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 18.sp),
+                color = Chai.Ink2,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "${goal.label} · ${TimeFmt.humanHours(elapsedSec)} تمرکز",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Chai.Text2
-            )
+            Spacer(Modifier.height(14.dp))
 
-            Spacer(Modifier.height(18.dp))
+            // ── پنل افزایش استراک ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(19.dp))
+                    .background(Chai.StreakBg)
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "استراکت",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 13.sp),
+                        color = Chai.StreakInk2
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = faNum(newStreak),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = Chai.StreakInk
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "روز پیوسته",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 18.sp),
+                            fontWeight = FontWeight.Medium,
+                            color = Chai.StreakAmber,
+                            modifier = Modifier.padding(bottom = 3.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${faNum(prevStreak)} بود، ${faNum(newStreak)} شد.",
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Chai.StreakInk,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "امروز هم زنجیره‌ات را نگه داشتی.",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 15.sp),
+                        color = Chai.StreakInk2,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // ── دو کاشی آمار امروز ──
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Column(
-                    Modifier
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Chai.Surface)
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .background(tileBg)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "${faDigits("${if (plannedSec > 0) elapsedSec * 100 / plannedSec else 0}")}٪",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = Chai.Primary
+                        text = todayFocus,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 21.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Chai.Ink,
+                        maxLines = 1
                     )
-                    Text("کامل", style = MaterialTheme.typography.bodySmall, color = Chai.Text2)
+                    Text(
+                        text = "تمرکز امروز",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 14.sp),
+                        color = Chai.Ink2
+                    )
                 }
                 Column(
-                    Modifier
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Chai.Surface)
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .background(tileBg)
+                        .padding(vertical = 9.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("${TimeFmt.humanHours(elapsedSec)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Chai.Teal)
-                    Text("تمرکز", style = MaterialTheme.typography.bodySmall, color = Chai.Text2)
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Button(
-                onClick = onDone,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Chai.Primary)
-            ) {
-                Text("عالی بود، بریم ادامه", style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
-}
-
-/**
- * ماگ چای که به‌مرور پر می‌شود — با حلقهٔ پیشرفت و بخار.
- */
-@Composable
-fun TeaCup(
-    progress: Float,
-    remainingSec: Int,
-    modifier: Modifier = Modifier,
-    showTimer: Boolean = true,
-    accent: Color = Color(0xFF2DD4BF)
-) {
-    val cupColor = Color(0xFFF5EFDF)
-    val rimColor = Color(0xFF8B5E3C)
-
-    val steamAnim = rememberInfiniteTransition(label = "cupSteam")
-    val steam by steamAnim.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "steamPhase"
-    )
-    val breathe by steamAnim.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.02f,
-        animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
-        label = "breathe"
-    )
-
-    Box(
-        modifier = modifier.scale(breathe),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            // لیوان دقیقاً وسط کادر — مثل موکاپ تأییدشده
-            val left = w * 0.235f
-            val right = w * 0.765f
-            val top = h * 0.267f
-            val bottom = h * 0.733f
-            val inset = (right - left) * 0.10f
-            val cx = (left + right) / 2f
-            val cy = (top + bottom) / 2f
-
-            // بدنهٔ ماگ — باریک‌شونده با ته گرد
-            val body = Path().apply {
-                moveTo(left, top)
-                lineTo(right, top)
-                lineTo(right - inset, bottom)
-                quadraticTo(cx, bottom + h * 0.05f, left + inset, bottom)
-                close()
-            }
-
-            // سایهٔ نرم زیر ماگ
-            drawOval(
-                color = Color(0xFF000000).copy(alpha = 0.16f),
-                topLeft = Offset(cx - w * 0.30f, bottom + h * 0.035f),
-                size = Size(w * 0.60f, h * 0.05f)
-            )
-
-            // دستگیره — پشت بدنه
-            drawArc(
-                color = rimColor,
-                startAngle = -70f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(right - w * 0.005f, cy - h * 0.105f),
-                size = Size(w * 0.18f, h * 0.21f),
-                style = Stroke(width = w * 0.038f)
-            )
-
-            // ۱) بدنهٔ ماگ
-            drawPath(body, color = cupColor)
-
-            // ۲) چای داخل ماگ (کلیپ‌شده به بدنه)
-            clipPath(body) {
-                val level = bottom - (bottom - top) * progress.coerceIn(0f, 1f)
-                if (bottom - level > 2f) {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xFF9C6A42), Color(0xFF7A4E2E)),
-                            startY = level,
-                            endY = bottom
-                        ),
-                        topLeft = Offset(0f, level),
-                        size = Size(w, bottom - level + 4f)
+                    Text(
+                        text = faNum(todayCount),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 21.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Chai.Ink,
+                        maxLines = 1
                     )
-                    // سطح چای
-                    drawRect(
-                        color = Color(0xFFD9A877),
-                        topLeft = Offset(0f, level),
-                        size = Size(w, 2.4f)
+                    Text(
+                        text = "جلسهٔ کامل امروز",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 14.sp),
+                        color = Chai.Ink2
                     )
                 }
             }
+            Spacer(Modifier.height(14.dp))
 
-            // ۳) خط بدنه
-            drawPath(body, color = Color.White.copy(alpha = 0.92f), style = Stroke(width = w * 0.024f))
-
-            // ۴) لبهٔ سه‌بعدی لیوان
-            drawOval(
-                color = Color(0xFFFFFDF8),
-                topLeft = Offset(left, top - h * 0.022f),
-                size = Size(right - left, h * 0.044f)
-            )
-            drawOval(
-                color = Color(0xFFE8DCC6).copy(alpha = 0.75f),
-                topLeft = Offset(left + w * 0.035f, top - h * 0.006f),
-                size = Size((right - left) - w * 0.07f, h * 0.022f)
-            )
-
-            // براقیت روی بدنه
-            drawRect(
-                color = Color.White.copy(alpha = 0.34f),
-                topLeft = Offset(left + w * 0.045f, top + h * 0.05f),
-                size = Size(w * 0.028f, (bottom - top) * 0.6f)
-            )
-
-            // بخار
-            val steamAlpha = 0.5f + 0.3f * (1f - kotlin.math.abs(steam * 2f - 1f))
-            val steamColor = Color(0xFFDCEFEA)
-            val p1 = Path().apply {
-                moveTo(cx - w * 0.045f, top - h * 0.06f)
-                quadraticTo(cx - w * 0.015f, top - h * 0.14f, cx - w * 0.045f, top - h * 0.20f)
-                moveTo(cx + w * 0.045f, top - h * 0.05f)
-                quadraticTo(cx + w * 0.075f, top - h * 0.13f, cx + w * 0.045f, top - h * 0.19f)
-            }
-            drawPath(p1, color = steamColor.copy(alpha = steamAlpha), style = Stroke(width = w * 0.016f))
-
-            // حلقهٔ پیشرفت — هم‌مرکز با لیوان (در ۰٪ کشیده نمی‌شود)
-            val ringR = w * 0.45f
-            drawCircle(
-                color = Color.White.copy(alpha = 0.16f),
-                radius = ringR,
-                center = Offset(cx, cy),
-                style = Stroke(width = w * 0.02f)
-            )
-            if (progress > 0.001f) {
-                drawArc(
-                    color = accent,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
-                    useCenter = false,
-                    topLeft = Offset(cx - ringR, cy - ringR),
-                    size = Size(ringR * 2, ringR * 2),
-                    style = Stroke(width = w * 0.02f)
-                )
-            }
-        }
-
-        // تایمر — وسط سطح چای
-        if (showTimer) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            // ── دکمهٔ اصلی ──
+            val interaction = remember { MutableInteractionSource() }
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .offset(x = 0.dp, y = 30.dp)
+                    .fillMaxWidth()
+                    .height(45.dp)
+                    .chaiPress(interaction)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Chai.CtaBrush)
+                    .clickable(interactionSource = interaction, indication = null) { onDone() },
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    TimeFmt.mmSs(remainingSec),
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 36.sp,
-                        // سایهٔ پررنگ تا تایمر روی چای و روی بدنهٔ روشن خوانا بماند
-                        shadow = Shadow(Color(0xE6000000), Offset(0f, 2f), 10f)
-                    ),
-                    fontWeight = FontWeight.Black,
-                    color = if (remainingSec < 60) Color(0xFFFF9E9E) else Color(0xFFFFFFFF)
-                )
-                Text(
-                    "باقی‌مانده",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        shadow = Shadow(Color(0xCC000000), Offset(0f, 1f), 6f)
-                    ),
-                    color = Color.White.copy(alpha = 0.9f)
+                    text = "برو به خانه",
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = Chai.CtaFg
                 )
             }
+            Spacer(Modifier.height(8.dp))
+
+            // ── دکمهٔ دوم (کاغذی) ──
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(41.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, Chai.Line, RoundedCornerShape(14.dp))
+                    .clickable { onAgain() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "یک فنجان دیگر",
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, lineHeight = 19.sp),
+                    fontWeight = FontWeight.Medium,
+                    color = Chai.Ink
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "فردا هم یک فنجان، همین‌جا منتظرت است.",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 15.sp, textAlign = TextAlign.Center),
+                color = Chai.Ink2,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
