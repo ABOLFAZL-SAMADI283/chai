@@ -395,7 +395,6 @@ fun ChaiApp(
                         showActive = showActive,
                         perms = perms,
                         onOpenAccessibility = { Permissions.openAccessibilitySettings(ctx) },
-                        onOpenUsage = { Permissions.openUsageAccessSettings(ctx) },
                         onStart = { goal, minutes ->
                             session = ActiveSession(goal = goal, totalSec = minutes * 60)
                         }
@@ -456,7 +455,6 @@ fun ChaiApp(
                             onBack = { settingsOpen = false },
                             perms = perms,
                             onOpenAccessibility = { Permissions.openAccessibilitySettings(ctx) },
-                            onOpenUsage = { Permissions.openUsageAccessSettings(ctx) },
                             onOpenAppDetails = { Permissions.openAppDetails(ctx) },
                             onOpenBlockedApps = { blockedAppsOpen = true },
                             onOpenLegal = { legalKind = it },
@@ -587,7 +585,6 @@ fun HomeScreen(
     showActive: Boolean = true,
     perms: PermState = PermState(),
     onOpenAccessibility: () -> Unit = {},
-    onOpenUsage: () -> Unit = {},
     onStart: (Goal, Int) -> Unit
 ) {
     var goal by rememberSaveable { mutableStateOf(Goal.STUDY) }
@@ -637,7 +634,6 @@ fun HomeScreen(
         PermissionBanner(
             perms = perms,
             onOpenAccessibility = onOpenAccessibility,
-            onOpenUsage = onOpenUsage,
             modifier = Modifier.padding(top = 12.dp)
         )
 

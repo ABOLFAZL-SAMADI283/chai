@@ -49,7 +49,6 @@ import ir.chai.focus.PermState
 fun PermissionBanner(
     perms: PermState,
     onOpenAccessibility: () -> Unit,
-    onOpenUsage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
@@ -85,15 +84,6 @@ fun PermissionBanner(
                     onClick = onOpenAccessibility
                 )
             }
-            if (!perms.usageAccess) {
-                PermissionLine(
-                    icon = Icons.Filled.Info,
-                    title = "دسترسی Usage access",
-                    subtitle = "برای نمایش زمان واقعی استفاده از اپ‌ها",
-                    granted = false,
-                    onClick = onOpenUsage
-                )
-            }
         }
     }
 }
@@ -105,7 +95,6 @@ fun PermissionBanner(
 fun PermissionCard(
     perms: PermState,
     onOpenAccessibility: () -> Unit,
-    onOpenUsage: () -> Unit,
     onOpenAppDetails: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -126,14 +115,6 @@ fun PermissionCard(
             granted = perms.accessibility,
             onClick = onOpenAccessibility
         )
-        PermissionLine(
-            icon = Icons.Filled.Info,
-            title = "دسترسی Usage access",
-            subtitle = "برای محاسبهٔ زمان واقعی استفاده از اپ‌ها",
-            granted = perms.usageAccess,
-            onClick = onOpenUsage
-        )
-
         if (!perms.accessibility) {
             Spacer(Modifier.height(6.dp))
             Column(

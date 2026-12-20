@@ -58,7 +58,7 @@ object About {
     const val DEVELOPER = "ابوالفضل صمدی"
     const val FROM = "اهل تهران"
     const val BORN = "متولد ۱۳۹۲"
-    const val VERSION = "نسخهٔ ۲.۰.۱"
+    const val VERSION = "نسخهٔ ۲.۰.۲"
     const val NOTE = "سازندهٔ «چای» — اپ تمرکز برای فارسی‌زبانان."
 }
 
@@ -73,7 +73,6 @@ fun SettingsScreen(
     onBack: () -> Unit,
     perms: PermState = PermState(),
     onOpenAccessibility: () -> Unit = {},
-    onOpenUsage: () -> Unit = {},
     onOpenAppDetails: () -> Unit = {},
     onOpenBlockedApps: () -> Unit = {},
     onOpenLegal: (LegalKind) -> Unit = {},
@@ -88,7 +87,7 @@ fun SettingsScreen(
     onReminderTimeChange: (Int, Int) -> Unit = { _, _ -> },
     showActive: Boolean = true,
     onShowActiveChange: (Boolean) -> Unit = {},
-    versionName: String = "نسخهٔ ۲.۰.۱",
+    versionName: String = "نسخهٔ ۲.۰.۲",
     onExport: () -> Unit = {},
     onDeleteAll: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -226,13 +225,6 @@ fun SettingsScreen(
                     subtitle = "لازم برای قفل کردن اپ‌ها",
                     granted = perms.accessibility,
                     onClick = onOpenAccessibility
-                )
-                PermissionLine(
-                    icon = Icons.Filled.Settings,
-                    title = "دسترسی آمار مصرف",
-                    subtitle = "برای شمارش بازشدن‌ها و زمان استفاده",
-                    granted = perms.usageAccess,
-                    onClick = onOpenUsage
                 )
                 if (!perms.accessibility) {
                     Spacer(Modifier.height(8.dp))

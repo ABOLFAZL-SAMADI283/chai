@@ -12,8 +12,8 @@ android {
         applicationId = "ir.chai.focus"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "2.0.1"
+        versionCode = 9
+        versionName = "2.0.2"
         resourceConfigurations += listOf("fa", "en")
 
         // TODO(ads): وقتی شبکهٔ تبلیغ انتخاب شد، این placeholderها و dependency تپسل فعال می‌شوند.
@@ -28,6 +28,10 @@ android {
             storePassword = System.getenv("KEYSTORE_PASS")
             keyAlias = System.getenv("KEY_ALIAS")
             keyPassword = System.getenv("KEY_PASS")
+            // هر سه طرح امضا فعال باشد تا ابزارهای بررسی فروشگاه‌ها (v1) و اندرویدهای جدید (v2/v3) قبولش کنند
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
