@@ -9,6 +9,8 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # برای ساخت GitHub Release و آپلود APK
     # نکتهٔ مهم: کانتکست secrets داخل if مجاز نیست؛ از env استفاده می‌کنیم
     env:
       KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -112,25 +114,19 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           retention-days: 90
 
-      # ── انتشار خودکار روی Supabase Storage (لینک عمومی برای دانلود از ایران) ──
-      - name: Publish release files to public storage
+      # ── انتشار خودکار در GitHub Releases (لینک مستقیم و همیشگی برای دانلود APK) ──
+      - name: Publish release to GitHub Releases
         if: env.KEYSTORE_B64 != ''
         env:
-          SB_URL: https://jgeqpxhkltxtcbccywft.supabase.co
-          SB_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          curl -sS -X POST "$SB_URL/storage/v1/object/releases/chai-release.apk" \
-            -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
-            -H "x-upsert: true" \
-            -H "content-type: application/vnd.android.package-archive" \
-            --data-binary "@$APK"
-          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1 || true)
-          if [ -n "$AAB" ]; then
-            curl -sS -X POST "$SB_URL/storage/v1/object/releases/chai-release.aab" \
-              -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
-              -H "x-upsert: true" \
-              -H "content-type: application/octet-stream" \
-              --data-binary "@$AAB"
-          fi
-          echo "APK → $SB_URL/storage/v1/object/public/releases/chai-release.apk"
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v$VER"
+          echo "Publishing $TAG ($APK)"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "چای $VER" \
+            --notes "نسخهٔ $VER — APK امضاشده (v1+v2+v3) برای نصب مستقیم و ارسال به فروشگاه‌ها."
+          cp "$APK" chai-release.apk
+          gh release upload "$TAG" chai-release.apk --clobber
+          echo "APK → https://github.com/${{ github.repository }}/releases/latest/download/chai-release.apk"
